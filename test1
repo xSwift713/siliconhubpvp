@@ -1,0 +1,4581 @@
+if _G.__SiliconHubActive then pcall(function() if _G.SiliconHubUnload then _G.SiliconHubUnload() end end) pcall(function() local p = game:GetService("Players").LocalPlayer local pg = p and p:FindFirstChildOfClass("PlayerGui") if pg then for _, g in ipairs(pg:GetChildren()) do if g:IsA("ScreenGui") and (g.Name == "AuroraUI" or g.Name == "TPGui" or g.Name == "StatsGui" or g.Name == "PlayerListGUI" or g.Name == "main" or g.Name == "SiliconFovCircle") then g:Destroy() end end end end) task.wait(0.15) end
+_G.__SiliconHubActive = true
+_G.__SiliconHubUnloaded = nil
+_G.__SiliconWinDestroying = nil
+_G.SiliconConnections, _G.SiliconDrawings = _G.SiliconConnections or {}, _G.SiliconDrawings or {}
+function SiliconTrack(c) if c then local t = _G.SiliconConnections t[#t + 1] = c end return c end
+function SiliconTrackDrawing(d) if d then local t = _G.SiliconDrawings t[#t + 1] = d end return d end
+local Silicon_ORIG = { FieldOfView = (workspace.CurrentCamera and workspace.CurrentCamera.FieldOfView) or 70, CameraMaxZoomDistance = (game:GetService("Players").LocalPlayer and game:GetService("Players").LocalPlayer.CameraMaxZoomDistance) or 128 }
+
+repeat
+	task.wait(0.1)
+until game:IsLoaded() and game.Players.LocalPlayer
+
+pcall(function() _G.Executor = identifyexecutor() end)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local camera =workspace.Camera
+
+local FOLDER = "SiliconHubSettings"
+local FILE = FOLDER .. "/config.json"
+
+local Config = {
+	["CircleTarget"] = false,
+	["CircleType"] = false,
+	["CircleSpeed"] = 20,
+	["CircleRadius"] = 30,
+	["HideTween"] = false,
+	["BypassYTween"] = false,
+	["UseOffset"] = false,
+	["OffsetX"] = 0,
+	["OffsetY"] = 0,
+	["OffsetZ"] = 0,
+	["RemoveAnimation"] = false,
+	["NoClip"] = false,
+	["Spin"] = false,
+	["SpeedHackV2"] = false,
+	["SpeedHack"] = false,
+	["SpeedValue"] = 16,
+	["JumpHack"] = false,
+	["JumpValue"] = 50,
+	["StatsGui"] = false,
+	["RemoveLava"] = false,
+	["InfJump"] = false,
+	["CameraFOV"] = 70,
+	["CameraMaxZoom"] = 200,
+	["TpGui"] = false,
+	["TpYOffset"] = 50,
+	["AutoBuso"] = false,
+	["WalkWater"] = false,
+	["SkillAimbot"] = false,
+	["GunAimbot"] = false,
+	["TeamCheckAimbot"] = false,
+	["MobAimbot"] = false,
+	["MaxAimbotRange"] = 1000,
+	["Unbreakable"] = false,
+	["NoStun"] = false,
+	["DashDistance"] = 100,
+	["SuperDash"] = false,
+	["FastAttackPlayer"] = false,
+	["FastAttackMob"] = false,
+	["BypassFastAttack"] = false,
+	["SuperRange"] = false,
+	["NormalRange"] = 380,
+	["BuddhaRange"] = 3000,
+	["FastAttackDelay"] = 0.2,
+	["ClickDelay"] = 0.05,
+	["FruitM1Aura"] = false,
+	["FruitM1AttackSpeed"] = 0.1,
+	["GuitarAura"] = false,
+	["TridentAutoKill"] = false,
+	["LightningAutoKill"] = false,
+	["SaishiAutoKill"] = false,
+	["BuddhaAutoKill"] = false,
+	["TrapKill"] = false,
+	["AutoV3"] = false,
+	["AutoV4"] = false,
+	["AutoEscape"] = false,
+	["EscapeHealthThreshold"] = 30,
+	["SafeVoid"] = false,
+	["NameESP"] = false,
+	["BoxESPV1"] = false,
+	["BoxESPV2"] = false,
+	["TracerESP"] = false,
+	["HighlightESP"] = false,
+	["KenESP"] = false,
+	["AntiOneShotV1"] = false,
+	["AntiOneShotV2"] = false,
+	["FruitESP"] = false,
+	["SilentAimM1R"] = false,
+	["SilentAimSkill"] = false,
+	["SilentAimShowFOV"] = false,
+	["SilentAimFOV"] = 100,
+	["SilentAimPart"] = "Head",
+	["SilentAimShowLine"] = false,
+	["SilentAimFOVMode"] = false,
+	["SilentAimTeamCheck"] = false,
+	["SilentAimExcludePVP"] = false,
+	["SilentAimTargetPlayers"] = false,
+	["SilentAimTargetMobs"] = false,
+	["SilentAimSkills"] = {"Z", "X", "C", "V", "F"},
+	["SilentAimMethod"] = 1,
+	["FFlags"] = "{}",
+	["FFlagEnabled"] = false,
+	["Language"] = false,
+	["UIToggleKey"] = "None",
+	["AutoSave"] = true,
+		["AutoRejoin"] = false,
+		["BringMob"] = false,
+}
+
+local function performTeleport()
+	local targetRoot = getClosestTarget(TeleportDistance)
+	local character = player.Character
+
+	if targetRoot and character and character:FindFirstChild("HumanoidRootPart") then
+		local myRoot = character.HumanoidRootPart
+		local camera = workspace.CurrentCamera
+		camera.CFrame = CFrame.new(camera.CFrame.Position, targetRoot.Position)
+
+		local angle = math.random() * 2 * math.pi
+		local radius = math.random(3, 10)
+		local offsetX = math.cos(angle) * radius
+		local offsetZ = math.sin(angle) * radius
+		local offsetY = math.random(-2, 3)
+		myRoot.CFrame = targetRoot.CFrame * CFrame.new(offsetX, offsetY, offsetZ)
+		showNotification("Teleported to closest target!", "ทำการวาร์ปเรียบร้อยแล้ว", Color3.fromRGB(255, 255, 255))
+	else
+		showNotification("No target found in range!", "ไม่มีเป้าหมายอยู่ในบริเวณใกล้เคียง", Color3.fromRGB(255, 100, 100))
+	end
+end
+
+if not isfolder(FOLDER) then
+	makefolder(FOLDER)
+end
+
+local _saveDirty = false
+local _saveConnection = nil
+
+local function SaveConfig()
+	_saveDirty = true
+	if _saveConnection then return end
+	_saveConnection = task.delay(5, function()
+		_saveConnection = nil
+		if not _saveDirty then return end
+		_saveDirty = false
+		local success, err = pcall(function()
+			local json = HttpService:JSONEncode(Config)
+			writefile(FILE, json)
+		end)
+		if not success then
+			warn("SaveConfig failed:", err)
+		end
+	end)
+end
+
+local function SaveConfigNow()
+	_saveDirty = false
+	if _saveConnection then
+		_saveConnection:Cancel()
+		_saveConnection = nil
+	end
+	local success, err = pcall(function()
+		local json = HttpService:JSONEncode(Config)
+		writefile(FILE, json)
+	end)
+	if not success then
+		warn("SaveConfig failed:", err)
+	end
+end
+
+local function LoadConfig()
+	if not isfile(FILE) then
+		SaveConfigNow()
+		return
+	end
+
+	local success, err = pcall(function()
+		local data = HttpService:JSONDecode(readfile(FILE))
+
+		for key, value in pairs(data) do
+			if Config[key] ~= nil then
+				Config[key] = value
+			end
+		end
+
+		if not Config.AutoSave then
+			Config = {
+				["CircleTarget"] = false,
+				["CircleType"] = false,
+				["CircleSpeed"] = 20,
+				["CircleRadius"] = 30,
+				["HideTween"] = false,
+				["BypassYTween"] = false,
+				["UseOffset"] = false,
+				["OffsetX"] = 0,
+				["OffsetY"] = 0,
+				["OffsetZ"] = 0,
+				["RemoveAnimation"] = false,
+				["NoClip"] = false,
+				["Spin"] = false,
+				["SpeedHackV2"] = false,
+				["SpeedHack"] = false,
+				["SpeedValue"] = 16,
+				["JumpHack"] = false,
+				["JumpValue"] = 50,
+				["InfJump"] = false,
+				["CameraFOV"] = 70,
+				["CameraMaxZoom"] = 200,
+				["StatsGui"] = false,
+				["RemoveLava"] = false,
+				["TpGui"] = false,
+				["TpYOffset"] = 50,
+				["AutoBuso"] = false,
+				["WalkWater"] = false,
+				["SkillAimbot"] = false,
+				["GunAimbot"] = false,
+				["TeamCheckAimbot"] = false,
+				["MobAimbot"] = false,
+				["MaxAimbotRange"] = 1000,
+				["Unbreakable"] = false,
+				["NoStun"] = false,
+				["DashDistance"] = 100,
+				["SuperDash"] = false,
+				["FastAttackPlayer"] = false,
+				["FastAttackMob"] = false,
+				["BypassFastAttack"] = false,
+				["SuperRange"] = false,
+				["NormalRange"] = 380,
+				["BuddhaRange"] = 3000,
+				["FastAttackDelay"] = 0.2,
+				["FruitM1Aura"] = false,
+				["FruitM1AttackSpeed"] = 0.1,
+				["GuitarAura"] = false,
+				["TridentAutoKill"] = false,
+				["LightningAutoKill"] = false,
+				["SaishiAutoKill"] = false,
+				["BuddhaAutoKill"] = false,
+				["TrapKill"] = false,
+				["AutoV3"] = false,
+				["AutoV4"] = false,
+				["AutoEscape"] = false,
+				["EscapeHealthThreshold"] = 30,
+				["SafeVoid"] = false,
+				["NameESP"] = false,
+				["BoxESPV1"] = false,
+				["BoxESPV2"] = false,
+				["TracerESP"] = false,
+				["HighlightESP"] = false,
+				["KenESP"] = false,
+				["AntiOneShotV1"] = false,
+				["AntiOneShotV2"] = false,
+				["FruitESP"] = false,
+				["SilentAimM1R"] = false,
+				["SilentAimSkill"] = false,
+				["SilentAimShowFOV"] = false,
+				["SilentAimFOV"] = 100,
+				["SilentAimPart"] = "Head",
+				["SilentAimShowLine"] = false,
+				["SilentAimFOVMode"] = false,
+				["SilentAimTeamCheck"] = false,
+				["SilentAimExcludePVP"] = false,
+				["SilentAimTargetPlayers"] = false,
+				["SilentAimTargetMobs"] = false,
+				["SilentAimSkills"] = {"Z", "X", "C", "V", "F"},
+				["SilentAimMethod"] = 1,
+				["FFlags"] = "{}",
+				["FFlagEnabled"] = false,
+				["Language"] = false,
+				["UIToggleKey"] = "None",
+				["AutoSave"] = false,
+				["AutoRejoin"] = false
+			}
+		end
+	end)
+
+	if not success then
+		warn("LoadConfig failed:", err)
+	end
+end
+
+LoadConfig()
+
+local CUSTOM_FONT = nil
+pcall(function() CUSTOM_FONT = Font.new("rbxassetid://12187366846") end)
+
+local function create(className, props)
+	local inst = Instance.new(className)
+	local parent
+	for key, value in pairs(props or {}) do
+		if key == "Parent" then parent = value
+		elseif key ~= "Font" or CUSTOM_FONT == nil then inst[key] = value end
+	end
+	if CUSTOM_FONT ~= nil and (inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox")) then inst.FontFace = CUSTOM_FONT end
+	if parent then inst.Parent = parent end
+	return inst
+end
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local WINDUI_URL = "https://raw.githubusercontent.com/xSwift713/ui/refs/heads/main/ui"
+local uiOk, WindUI = pcall(function() return loadstring(game:HttpGet(WINDUI_URL))() end)
+if not uiOk or type(WindUI) ~= "table" or type(WindUI.CreateWindow) ~= "function" then
+	warn("[Silicon Hub] WindUI failed to load: " .. tostring(WindUI))
+	return
+end
+
+local Window = WindUI:CreateWindow({
+	Title = "Silicon Hub",
+	Author = "by 0lyth",
+	Folder = "Silicon Hub",
+	Size = UDim2.fromOffset(600, 440),
+	Theme = "Dark",
+	OpenButton = {
+		Title = "Silicon Hub",
+		CornerRadius = UDim.new(1, 0),
+		StrokeThickness = 3,
+		Enabled = true,
+		OnlyMobile = false,
+		Draggable = true,
+		OnlyIcon = false,
+		Color = ColorSequence.new(
+			Color3.fromHex("#FF8800"),
+			Color3.fromHex("#FF4444")
+		),
+	},
+})
+_G.SiliconWindow = Window
+
+Window:OnDestroy(function()
+	_G.__SiliconWinDestroying = true
+	if _G.SiliconHubUnload then pcall(_G.SiliconHubUnload) end
+end)
+
+local SiliconContainers = {}
+_G.SiliconUIContainers = SiliconContainers
+SiliconContainers.screenGui = Window.ScreenGui
+
+for _, d in ipairs({
+	{ key = "home",   field = "tabHome",   title = "Home",   icon = "home" },
+	{ key = "esp",    field = "tabEsp",    title = "ESP",    icon = "eye" },
+	{ key = "other",  field = "tabOther",  title = "Other",  icon = "wrench" },
+	{ key = "bf",     field = "tabBf",     title = "BF",     icon = "swords" },
+	{ key = "visual", field = "tabVisual", title = "Visual", icon = "palette" },
+	{ key = "aim",    field = "tabAim",    title = "Aim",    icon = "crosshair" },
+	{ key = "tp",     field = "tabTp",     title = "Teleport", icon = "map-pin" },
+	{ key = "config", field = "tabConfig", title = "Config", icon = "settings" },
+}) do
+	local tab = Window:Tab({ Title = d.title, Icon = d.icon })
+	SiliconContainers[d.key] = tab
+	SiliconContainers[d.field] = tab
+end
+
+local TeleportDistance = 500
+local TeleportKeybind = Enum.KeyCode[Config.TeleportKey or "H"] or Enum.KeyCode.H
+local isWaitingForTeleportKey = false
+
+local function getClosestTarget(maxDist)
+    local closestTarget = nil
+    local shortestDistance = maxDist
+
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then
+        return nil
+    end
+
+    local myRoot = player.Character.HumanoidRootPart
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local humanoid = plr.Character:FindFirstChildOfClass("Humanoid")
+            if humanoid and humanoid.Health > 0 then
+                local targetRoot = plr.Character.HumanoidRootPart
+                local distance = (targetRoot.Position - myRoot.Position).Magnitude
+                if distance <= shortestDistance then
+                    shortestDistance = distance
+                    closestTarget = targetRoot
+                end
+            end
+        end
+    end
+    return closestTarget
+end
+
+local function performTeleport()
+    local targetRoot = getClosestTarget(TeleportDistance)
+    local character = player.Character
+
+    if targetRoot and character and character:FindFirstChild("HumanoidRootPart") then
+        local myRoot = character.HumanoidRootPart
+        local camera = workspace.CurrentCamera
+        camera.CFrame = CFrame.new(camera.CFrame.Position, targetRoot.Position)
+
+        local angle = math.random() * 2 * math.pi
+        local radius = math.random(3, 10)
+        local offsetX = math.cos(angle) * radius
+        local offsetZ = math.sin(angle) * radius
+        local offsetY = math.random(-2, 3)
+        myRoot.CFrame = targetRoot.CFrame * CFrame.new(offsetX, offsetY, offsetZ)
+        showNotification("Teleported to closest target!", "ทำการวาร์ปเรียบร้อยแล้ว", Color3.fromRGB(255, 255, 255))
+    else
+        showNotification("No target found in range!", "ไม่มีเป้าหมายอยู่ในบริเวณใกล้เคียง", Color3.fromRGB(255, 100, 100))
+    end
+end
+
+local tpSection = SiliconContainers.tp:Section({ Title = "Teleport Settings" })
+
+tpSection:Slider({
+    Title = "Teleport Distance",
+    Value = { Min = 1, Max = 1000, Default = 500 },
+    Step = 1,
+    IsTextbox = true,
+    Callback = function(value)
+        TeleportDistance = value
+    end
+})
+
+local tpKeyBtn
+tpKeyBtn = tpSection:Button({
+    Title = "Teleport Key: " .. tostring(TeleportKeybind.Name),
+    Desc = "Click to change keybind",
+    Callback = function()
+        isWaitingForTeleportKey = true
+        _G.SiliconUINotify("Press any keyboard key for Teleport...")
+    end
+})
+
+SiliconTrack(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        if isWaitingForTeleportKey then
+            TeleportKeybind = input.KeyCode
+            isWaitingForTeleportKey = false
+            tpKeyBtn:SetTitle("Teleport Key: " .. tostring(TeleportKeybind.Name))
+            Config.TeleportKey = TeleportKeybind.Name
+            SaveConfig()
+            showNotification("Teleport Key changed: " .. TeleportKeybind.Name, "เปลี่ยนปุ่มเรียบร้อยแล้ว", Color3.fromRGB(255, 255, 255))
+            return
+        end
+
+        if input.KeyCode == TeleportKeybind then
+            performTeleport()
+        end
+    end
+end))
+
+SiliconContainers.otherLeft   = SiliconContainers.other:Section({ Title = "Tools" })
+SiliconContainers.otherRight  = SiliconContainers.other:Section({ Title = "Hacks" })
+SiliconContainers.bfLeft      = SiliconContainers.bf:Section({ Title = "Utilities" })
+SiliconContainers.bfRight     = SiliconContainers.bf:Section({ Title = "Combat" })
+SiliconContainers.visualLeft  = SiliconContainers.visual:Section({ Title = "Shop" })
+SiliconContainers.aimLeft     = SiliconContainers.aim:Section({ Title = "Silent Aim" })
+SiliconContainers.aimRight    = SiliconContainers.aim:Section({ Title = "Targeting" })
+SiliconContainers.configLeft  = SiliconContainers.config:Section({ Title = "Links" })
+SiliconContainers.configRight = SiliconContainers.config:Section({ Title = "Settings" })
+
+local function SiliconTextProxy(setter)
+	return setmetatable({}, {
+		__newindex = function(_, k, v)
+			if k == "Text" then pcall(setter, v) end
+		end,
+	})
+end
+
+local function SiliconProxy(E, kind)
+	local bag = { Element = E, TextLabel = SiliconTextProxy(function(v) E:SetTitle(v) end) }
+	function bag.FindFirstChild(_, name)
+		if kind ~= "button" and name == "SwitchBase" then return bag.TextLabel end
+		return nil
+	end
+	return setmetatable(bag, {
+		__index = function(_, k)
+			if k == "Text" then return E.Title end
+			return E[k]
+		end,
+		__newindex = function(t, k, v)
+			if k == "Text" then E:SetTitle(v) else rawset(t, k, v) end
+		end,
+	})
+end
+
+local function SiliconToggle(parent, label, default, cb)
+	local state = default and true or false
+	local E = parent:Toggle({
+		Title = label,
+		Value = state,
+		Callback = function(v)
+			state = v and true or false
+			if cb then cb(state) end
+		end,
+	})
+	local proxy = SiliconProxy(E, "toggle")
+	proxy.set = function(v)
+		state = v and true or false
+		E:Set(state, false)
+	end
+	proxy.get = function() return state end
+	return proxy
+end
+
+local function SiliconButton(parent, text, cb)
+	local ev = Instance.new("BindableEvent")
+	local E = parent:Button({
+		Title = text,
+		Callback = function()
+			ev:Fire()
+			if cb then cb() end
+		end,
+	})
+	local proxy = SiliconProxy(E, "button")
+	proxy.MouseButton1Click = ev.Event
+	return proxy
+end
+
+local function SiliconInput(parent, label, defaultText, cb)
+	local E = parent:Input({
+		Title = label,
+		Value = tostring(defaultText or ""),
+		Finished = true,
+		Callback = function(t)
+			if cb then cb(t) end
+		end,
+	})
+	local proxy = SiliconProxy(E, "input")
+	proxy.box = E.UIElements.Input
+	return proxy
+end
+
+local function SiliconDropdown(parent, labelText, options, defaultIndex, onSelect)
+	local E = parent:Dropdown({
+		Title = labelText,
+		Values = options,
+		Value = options[defaultIndex or 1],
+		Callback = function(v)
+			if onSelect then onSelect(v) end
+		end,
+	})
+	return SiliconProxy(E, "dropdown")
+end
+_G.SiliconUIFactory = { toggle = SiliconToggle, button = SiliconButton, input = SiliconInput, dropdown = SiliconDropdown }
+
+_G.SiliconUINotify = function(text, color)
+	pcall(function()
+		WindUI:Notify({ Title = "Silicon Hub", Content = tostring(text), Duration = 3 })
+	end)
+end
+
+do
+	local home = SiliconContainers.home
+	local pickDD = home:Dropdown({
+		Title = "Select Player",
+		Values = {},
+		SearchBarEnabled = true,
+		Callback = function(name)
+			if SiliconContainers.onPlayerSelect then SiliconContainers.onPlayerSelect(name) end
+		end,
+	})
+	SiliconContainers.playerDropdown = pickDD
+	SiliconContainers.dropdownCurrent = SiliconTextProxy(function(v) pickDD:SetTitle(v) end)
+	SiliconContainers.closePlayerList = function() pcall(function() pickDD:Close() end) end
+
+	_G.SiliconMoveSpeed = 350
+	local speedInput
+	speedInput = home:Input({
+		Title = "Speed:",
+		Value = "350",
+		Finished = true,
+		Callback = function(t)
+			local n = tonumber(t)
+			if n and n > 0 then
+				_G.SiliconMoveSpeed = n
+			else
+				_G.SiliconMoveSpeed = 350
+				if speedInput and speedInput.UIElements.Input then speedInput.UIElements.Input.Text = "350" end
+			end
+		end,
+	})
+	SiliconContainers.speedBox = speedInput.UIElements.Input
+	SiliconContainers.speedLabel = SiliconTextProxy(function(v) speedInput:SetTitle(v) end)
+end
+
+do
+	local cfgKey = Config.UIToggleKey
+	if type(cfgKey) ~= "string" or cfgKey == "" then cfgKey = "None" end
+	local lastKey = cfgKey
+	local uiKeybind
+	uiKeybind = SiliconContainers.configRight:Keybind({
+		Title = "Toggle UI Key",
+		Value = cfgKey,
+		Callback = function()
+			Window:Toggle()
+		end,
+		ChangedCallback = function(k)
+			if type(k) == "string" and k:sub(1, 5) == "Mouse" then
+				task.defer(function() if uiKeybind then uiKeybind:Set(lastKey) end end)
+				_G.SiliconUINotify("Mouse buttons can't be used here. Pick a keyboard key.")
+				return
+			end
+			lastKey = k
+			Config.UIToggleKey = k
+			SaveConfig()
+		end,
+	})
+	SiliconContainers.uiKeybind = uiKeybind
+	SiliconContainers.uiKeyClear = SiliconButton(SiliconContainers.configRight, "Clear UI Key", function()
+		uiKeybind:Set("None")
+	end)
+end
+
+print("Silicon Hub")
+
+;(function()
+
+local SiliconCore = game:GetService("CoreGui")
+local tpGui = Instance.new("ScreenGui")
+tpGui.Name = "TPGui"
+tpGui.ResetOnSpawn = false
+pcall(function() tpGui.Parent = SiliconCore end)
+if not tpGui.Parent then pcall(function() tpGui.Parent = playerGui end) end
+tpGui.Enabled = Config.TpGui
+
+local statsGui = Instance.new("ScreenGui")
+statsGui.Name = "StatsGui"
+statsGui.ResetOnSpawn = false
+pcall(function() statsGui.Parent = SiliconCore end)
+if not statsGui.Parent then pcall(function() statsGui.Parent = playerGui end) end
+statsGui.Enabled = Config.StatsGui
+
+local statsFrame = Instance.new("Frame", statsGui)
+statsFrame.Size = UDim2.new(0, 320, 0, 30)
+statsFrame.Position = UDim2.new(0.03, 0, 0, 0)
+statsFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+statsFrame.BackgroundTransparency = 0.2
+statsFrame.Active = true
+local statsFrameCorner = Instance.new("UICorner", statsFrame)
+statsFrameCorner.CornerRadius = UDim.new(0, 12)
+
+local statsLabel = Instance.new("TextLabel", statsFrame)
+statsLabel.Size = UDim2.new(1, 0, 1, 0)
+statsLabel.BackgroundTransparency = 1
+statsLabel.FontFace = CUSTOM_FONT or Enum.Font.GothamBold
+statsLabel.TextSize = 14
+statsLabel.TextColor3 = Color3.new(1, 1, 1)
+statsLabel.TextXAlignment = Enum.TextXAlignment.Left
+statsLabel.Text = ""
+
+local MOVE_SPEED = 350
+
+local SiliconNotifyHolder = _G.SiliconUINotify
+local function showNotification(textEn, textJp, color)
+	if SiliconNotifyHolder then
+		SiliconNotifyHolder(Config.Language and textJp or textEn, color)
+		return
+	end
+	print(Config.Language and textJp or textEn)
+end
+
+local placeId = tostring(game.PlaceId)
+local sea = nil
+local islands = {}
+local pos1
+local pos2
+local bloxFruitsMode = false
+if placeId == "4442272183" or placeId == "79091703265657" then
+	bloxFruitsMode = true
+	sea = "2nd"
+	showNotification("Success!\nBlox Fruits Mode ON(2nd)", "成功！\n海賊王模式開啟(第二海)", Color3.fromRGB(255, 255, 255))
+	islands = {
+		["Swan Mansion"] = Vector3.new(-390, 332, 673),
+		["Swan Room"] = Vector3.new(2285, 15, 905),
+		["Cursed Ship"] = Vector3.new(923, 126, 32852),
+		["Zombie Island"] = Vector3.new(-6509, 83, -133)
+	}
+	pos1 = Vector3.new(-287, 375, 597.9)
+	pos2 = Vector3.new(938, 252.7, 32888)
+elseif placeId == "7449423635" or placeId == "100117331123089" then
+	bloxFruitsMode = true
+	sea = "3rd"
+	showNotification("Success!\nBlox Fruits Mode ON(3rd)", "成功！\n海賊王模式開啟(第三海)", Color3.fromRGB(255, 255, 255))
+	islands = {
+		["Floating Turtle"] = Vector3.new(-12462, 375, -7552),
+		["Hydra Island"] = Vector3.new(5657.88623046875, 1013.0790405273438, -335.4996337890625),
+		["Mansion"] = Vector3.new(-12462, 375, -7552),
+		["Castle"] = Vector3.new(-5036, 315, -3179),
+		["Dimensional Shift"] = Vector3.new(-2097.3447265625, 4776.24462890625, -15013.4990234375),
+		["Beautiful Pirate"] = Vector3.new(5319, 23, -93),
+		["Beautiful Room"] = Vector3.new(5314.58203, 22.5364361, -125.942276, 1, 2.14762768E-8, -1.99111154E-13, -2.14762768E-8, 1, -3.0510602E-8, 1.98455903E-13, 3.0510602E-8, 1),
+		["Temple of Time"] = Vector3.new(28286, 14897, 103)
+	}
+	pos1 = Vector3.new(-12471, 374, -7554)
+	pos2 = Vector3.new(-12492, 580, -6930)
+elseif placeId == "85211729168715" or placeId == "2753915549" then
+	bloxFruitsMode = true
+	sea = "1st"
+	islands = {
+		["Sky3"] = Vector3.new(-7894, 5547, -380),
+		["Sky3Exit"] = Vector3.new(-4607, 874, -1667),
+		["UnderWater"] = Vector3.new(61163, 11, 1819),
+		["Underwater City"] = Vector3.new(61165.19140625, 0.18704631924629211, 1897.379150390625),
+		["Pirate Village"] = Vector3.new(-1242.4625244140625, 4.787059783935547, 3901.282958984375),
+		["UnderwaterExit"] = Vector3.new(4050, -1, -1814)
+	}
+	showNotification("Success!\nBlox Fruits Mode ON(1st)", "成功！\n海賊王模式開啟(第一海)", Color3.fromRGB(255, 255, 255))
+	pos1 = Vector3.new(-4652, 873, -1754)
+	pos2 = Vector3.new(3865, 5, -1926)
+elseif placeId == "73902483975735" then
+	bloxFruitsMode = true
+	sea = "Dungeon"
+	islands = {}
+	showNotification("Success!\nBlox Fruits Mode ON(Dungeon)", "成功！\n海賊王模式開啟(副本)", Color3.fromRGB(255, 255, 255))
+	pos1 = Vector3.new(0, 0, 0)
+	pos2 = Vector3.new(0, 0, 0)
+end
+
+local SiliconFactory   = _G.SiliconUIFactory
+local SiliconContainer = _G.SiliconUIContainers
+
+local screenGui             = SiliconContainer.screenGui
+local buttonScroll          = SiliconContainer.home
+local espFrame              = SiliconContainer.esp
+local otherLeftScroll       = SiliconContainer.otherLeft
+local otherRightScroll      = SiliconContainer.otherRight
+local bloxfruitsLeftScroll  = SiliconContainer.bfLeft
+local bloxfruitsRightScroll = SiliconContainer.bfRight
+local visualLeftScroll      = SiliconContainer.visualLeft
+local visualRightScroll     = SiliconContainer.visualLeft
+local aimLeftScroll         = SiliconContainer.aimLeft
+local aimRightScroll        = SiliconContainer.aimRight
+local configLeftScroll      = SiliconContainer.configLeft
+local configRightScroll     = SiliconContainer.configRight
+local speedLabel            = SiliconContainer.speedLabel
+local dropdown              = SiliconContainer.dropdown
+local dropdownFrame         = SiliconContainer.dropdownFrame
+local refreshButton
+
+local homeButton            = SiliconContainer.tabHome
+local espButton             = SiliconContainer.tabEsp
+local otherButton           = SiliconContainer.tabOther
+local bloxfruitsButton      = SiliconContainer.tabBf
+local visualButton          = SiliconContainer.tabVisual
+local aimButton             = SiliconContainer.tabAim
+local configButton          = SiliconContainer.tabConfig
+
+local SiliconAddToggle = SiliconFactory.toggle
+local SiliconAddButton = SiliconFactory.button
+local SiliconAddInput  = SiliconFactory.input
+local SiliconAddDropdown = SiliconFactory.dropdown
+
+local SiliconMovingToggles = {}
+
+local function SiliconSetTabLabel(tab, txt)
+	if tab and tab.SetTitle then pcall(function() tab:SetTitle(txt) end) end
+end
+
+local selectedTarget = nil
+
+SiliconContainer.onPlayerSelect = function(name)
+	local plr = name and Players:FindFirstChild(name)
+	if plr and plr:IsA("Player") then selectedTarget = plr end
+end
+
+local function updatePlayerList()
+	local names = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= player then table.insert(names, plr.Name) end
+	end
+	local dd = SiliconContainer.playerDropdown
+	if dd then pcall(function() dd:Refresh(names) end) end
+end
+
+_G.SiliconRefreshPlayers = updatePlayerList
+
+local refreshButton = SiliconAddButton(buttonScroll, "Refresh", function() updatePlayerList() end)
+SiliconTrack(refreshButton.MouseButton1Click:Connect(function()
+	updatePlayerList()
+end))
+function getNearestVehicleSeat()
+	local character = player.Character
+	if not character or not character:FindFirstChild("HumanoidRootPart") then
+		return nil
+	end
+	local root = character.HumanoidRootPart
+	local nearestSeat = nil
+	local nearestDistance = math.huge
+	for _, descendant in ipairs(workspace.Boats:GetDescendants()) do
+		if descendant:IsA("VehicleSeat") then
+			local distance = (descendant.Position - root.Position).Magnitude
+			if distance < nearestDistance then
+				nearestDistance = distance
+				nearestSeat = descendant
+			end
+		end
+	end
+	return nearestSeat
+end
+
+local takeShip = SiliconAddButton(buttonScroll,"Take Ship")
+SiliconTrack(takeShip.MouseButton1Click:Connect(function()
+	if not selectedTarget or not selectedTarget.Character and bloxFruitsMode then
+		return
+	end
+	local vehicleSeat = getNearestVehicleSeat()
+	if vehicleSeat and vehicleSeat.Occupant then
+		local humanoid = vehicleSeat.Occupant
+		if humanoid.Parent == player.Character then
+			local parent = vehicleSeat.Parent
+			if parent then
+				local seat = parent:FindFirstChildWhichIsA("Seat")
+				if seat then
+					local offset = vehicleSeat.CFrame:ToObjectSpace(seat.CFrame)
+
+					local hrp = selectedTarget.Character:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local newVehicleSeatCFrame = hrp.CFrame * offset:Inverse()
+
+						local char = player.Character
+						if char and char:FindFirstChild("HumanoidRootPart") then
+							char.HumanoidRootPart.CFrame = newVehicleSeatCFrame
+						end
+					end
+				end
+			end
+		end
+	end
+end))
+
+local followPlatform = nil
+local currentTween = nil
+
+function createFollowPlatform(position)
+	if followPlatform then
+		followPlatform:Destroy()
+	end
+	followPlatform = Instance.new("Part")
+	followPlatform.Size = Vector3.new(4, 1, 4)
+	followPlatform.Anchored = true
+	followPlatform.CanCollide = false
+	followPlatform.Transparency = 1
+	followPlatform.Position = position
+	followPlatform.Parent = workspace
+end
+
+function destroyFollowPlatform()
+	if followPlatform then
+		followPlatform:Destroy()
+		followPlatform = nil
+	end
+	if currentTween then
+		currentTween:Cancel()
+		currentTween = nil
+	end
+end
+
+local useCircleTarget = false
+local useTween = true
+
+function teleportTo(position)
+	if not player.Character then return end
+	local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	if not followPlatform or not followPlatform.Parent then
+		createFollowPlatform(hrp.Position - Vector3.new(0, 2.5, 0))
+	end
+	
+	if currentTween then
+		currentTween:Cancel()
+		currentTween = nil
+	end
+
+	if useTween and not useCircleTarget then
+		local distance = (position - followPlatform.Position).Magnitude
+		local time = distance / (_G.SiliconMoveSpeed or MOVE_SPEED)
+
+		currentTween = TweenService:Create(
+			followPlatform,
+			TweenInfo.new(time, Enum.EasingStyle.Linear, Enum.EasingDirection.Out),
+			{Position = position}
+		)
+
+		if followPlatform and followPlatform.Parent and hrp.Parent then
+			hrp.CFrame = CFrame.new(
+				followPlatform.Position + Vector3.new(0, 2.5, 0)
+			)
+		end
+		currentTween:Play()
+	else
+		hrp.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
+	end
+end
+
+function CheckNearestTeleporter(TargetPos)
+    local distance = math.huge
+    local nearestIslandPos = nil
+
+    for _, islandPos in pairs(islands) do
+        local magnitude = (islandPos - TargetPos).Magnitude
+        if magnitude < distance then
+            distance = magnitude
+            nearestIslandPos = islandPos
+        end
+    end
+    if distance <= (game.Players.LocalPlayer.Character.HumanoidRootPart.Position - TargetPos).Magnitude - 50 then
+        return nearestIslandPos
+    else
+        return 
+    end
+end
+
+function CheckNearestTeleporter(TargetPos)
+    local myPos = player.Character.HumanoidRootPart.Position
+    local distance = math.huge
+    local nearestIslandPos = nil
+
+    local targetPosForCalc = TargetPos
+    local myPosForCalc = myPos
+
+    if Config.BypassYTween or Config.HideTween then
+        targetPosForCalc = Vector3.new(TargetPos.X, 0, TargetPos.Z)
+        myPosForCalc = Vector3.new(myPos.X, 0, myPos.Z)
+    end
+
+    for _, islandPos in pairs(islands) do
+        local islandPosForCalc = islandPos
+        
+        if Config.BypassYTween or Config.HideTween then
+            islandPosForCalc = Vector3.new(islandPos.X, 0, islandPos.Z)
+        end
+
+        local magnitude = (islandPosForCalc - targetPosForCalc).Magnitude
+        
+        if magnitude < distance then
+            distance = magnitude
+            nearestIslandPos = islandPos
+        end
+    end
+
+    local myDistToTarget = (myPosForCalc - targetPosForCalc).Magnitude
+
+    if distance <= myDistToTarget - 50 then
+        return nearestIslandPos
+    else
+        return nil
+    end
+end
+
+function requestEntrance(pos)
+	game.ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", pos)
+	local HumanoidRootPart = game.Players.LocalPlayer.Character.HumanoidRootPart
+    HumanoidRootPart.CFrame = HumanoidRootPart.CFrame + Vector3.new(0, Config.TpYOffset, 0)
+end
+
+local circleAngle = 0
+
+function getCirclePosition(targetPos, deltaTime)
+    circleAngle += Config.CircleSpeed * deltaTime
+
+    local finalAngle = circleAngle
+    
+    if Config.CircleType == true then
+        local step = math.pi / 2 
+        finalAngle = math.floor(circleAngle / step) * step
+    end
+
+    local x = math.cos(finalAngle) * Config.CircleRadius
+    local z = math.sin(finalAngle) * Config.CircleRadius
+
+    return targetPos + Vector3.new(x, 0, z)
+end
+
+local moving = false
+local MOVE_LOCK_RANGE = 2000
+
+SiliconTrack(RunService.Heartbeat:Connect(function(delta)
+	if moving and selectedTarget and selectedTarget.Character and selectedTarget.Character:FindFirstChild("HumanoidRootPart") then
+		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			local basePos = selectedTarget.Character.HumanoidRootPart.Position - Vector3.new(0, 3, 0)
+			local distance = (hrp.Position - basePos).Magnitude
+			if distance > MOVE_LOCK_RANGE then
+				destroyFollowPlatform()
+				return
+			end
+
+			if Config.UseOffset then basePos = basePos + Vector3.new(Config.OffsetX, Config.OffsetY, Config.OffsetZ) end
+
+			local targetPos = basePos
+
+			if Config.CircleTarget and Config.CircleRadius > distance - 30 then
+				useCircleTarget = true
+				targetPos = getCirclePosition(basePos, delta)
+			else 
+				useCircleTarget = false
+				targetPos = basePos
+			end
+
+			if bloxFruitsMode and useTween then
+				if Config.BypassYTween and not Config.HideTween then
+					if math.abs(hrp.Position.Y - targetPos.Y) > 50 then
+						destroyFollowPlatform()
+        				hrp.CFrame = CFrame.new(hrp.Position.X, targetPos.Y, hrp.Position.Z)
+    				end
+				elseif Config.HideTween then
+					if (Vector3.new(basePos.X, 0, basePos.Z) - Vector3.new(hrp.Position.X, 0, hrp.Position.Z)).Magnitude < 50 then
+						if tick() % 0.17 <= 0.09 then
+							destroyFollowPlatform()
+							hrp.CFrame = CFrame.new(basePos)
+							targetPos = basePos
+						else
+							destroyFollowPlatform()
+							hrp.CFrame = CFrame.new(basePos + Vector3.new(0, 9712, 0))
+							targetPos = basePos + Vector3.new(0, 129659712, 0)
+						end
+					else
+						targetPos = basePos + Vector3.new(0, 129659712, 0)
+					end
+					if hrp.Position.Y < targetPos.Y - 1000 then
+						destroyFollowPlatform()
+						hrp.CFrame = CFrame.new(hrp.Position.X, 129659712, hrp.Position.Z)
+					end
+				end
+
+			end
+			teleportTo(targetPos)
+		end
+	else
+		destroyFollowPlatform()
+	end
+end))
+
+local movingSwitch =SiliconAddToggle(buttonScroll, "Move to Target", false, function(state)
+	moving = state
+end)
+table.insert(SiliconMovingToggles, movingSwitch)
+
+local moveModeSwitch = SiliconAddToggle(buttonScroll, "Tween Mode (TP/Tween)", true, function(state)
+	useTween = state
+end)
+
+local BypassYTweenSwitch = SiliconAddToggle(buttonScroll, "Bypass Y Tween", Config.BypassYTween, function(state)
+	Config.BypassYTween = state
+	SaveConfig()
+end)
+
+local circleModeSwitch = SiliconAddToggle(buttonScroll, "Circle Target", Config.CircleTarget, function(state)
+	Config.CircleTarget = state
+	SaveConfig()
+end)
+
+local circleTypeSwitch = SiliconAddToggle(buttonScroll, "Circle Type", Config.CircleType, function(state)
+	Config.CircleType = state
+	SaveConfig()
+end)
+
+local CircleSpeedInput = SiliconAddInput(buttonScroll,"CircleSpeed",tostring(Config.CircleSpeed),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.CircleSpeed = num
+		SaveConfig()
+	end
+end)
+
+local CircleRadiusInput = SiliconAddInput(buttonScroll,"CircleRadius",tostring(Config.CircleRadius),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.CircleRadius = num
+		SaveConfig()
+	end
+end)
+
+local hideTweenSwitch = SiliconAddToggle(buttonScroll, "Hide Tween", Config.HideTween, function(state)
+	Config.HideTween = state
+	SaveConfig()
+end)
+
+local useOffsetSwitch = SiliconAddToggle(buttonScroll, "Use Offset", Config.UseOffset, function(state)
+	Config.UseOffset = state
+	SaveConfig()
+end)
+
+local xOffsetInput = SiliconAddInput(buttonScroll,"X Offset",tostring(Config.OffsetX),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.OffsetX = num
+		SaveConfig()
+	end
+end)
+
+local yOffsetInput = SiliconAddInput(buttonScroll,"Y Offset",tostring(Config.OffsetY),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.OffsetY = num
+		SaveConfig()
+	end
+end)
+
+local zOffsetInput = SiliconAddInput(buttonScroll,"Z Offset",tostring(Config.OffsetZ),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.OffsetZ = num
+		SaveConfig()
+	end
+end)
+
+local camLock = false
+local playerView =false
+local camViewActive = false
+SiliconTrack(RunService.Heartbeat:Connect(function()
+	if not camLock and not playerView then
+		if camViewActive then
+			camViewActive = false
+			local cam0 = workspace.CurrentCamera
+			local myHum = player.Character and player.Character:FindFirstChild("Humanoid")
+			if cam0 and myHum then cam0.CameraSubject = myHum end
+		end
+		return
+	end
+
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local tChar = selectedTarget and selectedTarget.Character
+
+	if playerView and tChar then
+		local tHum = tChar:FindFirstChild("Humanoid")
+		if tHum then
+			if cam.CameraSubject ~= tHum then cam.CameraSubject = tHum end
+			camViewActive = true
+			return
+		end
+	end
+
+	if camLock and tChar then
+		local head = tChar:FindFirstChild("Head")
+		if head then cam.CFrame = CFrame.new(cam.CFrame.Position, head.Position) end
+	end
+end))
+
+local camLockSwitch = SiliconAddToggle(buttonScroll, "Cam Lock", false, function(state)
+	camLock = state
+end)
+
+local viewSwitch = SiliconAddToggle(buttonScroll, "Player View", false, function(state)
+	playerView =state
+end)
+
+local tracers = {}
+local NameEspConnections = {}
+
+function addNameEsp(plr)
+    if plr.Character.Head:FindFirstChild("SiliconNameESP") then return end
+
+	local BillBoardSize = UDim2.new(0, 160, 0, 30)
+	if Config.NameESP and Config.KenESP then
+		BillBoardSize = UDim2.new(0, 160, 0, 50)
+	elseif not Config.NameESP and Config.KenESP then
+		BillBoardSize = UDim2.new(0, 160, 0, 15)
+	end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "SiliconNameESP"
+    billboard.Size = BillBoardSize
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Adornee = plr.Character.Head
+
+    local label = Instance.new("TextLabel", billboard)
+    label.AnchorPoint = Vector2.new(0.5, 0.5)
+    label.Position = UDim2.new(0.5, 0, 0.5, 0)
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextStrokeTransparency = 0.5
+    label.FontFace = CUSTOM_FONT or Enum.Font.Cartoon
+    label.TextScaled = true
+    label.RichText = true
+
+    billboard.Parent = plr.Character.Head
+
+    local _espNext = 0
+    function updateLabel()
+        local _espNow = os.clock()
+        if _espNow < _espNext then return end
+        _espNext = _espNow + 0.1
+        local char = plr.Character
+        local myChar = player.Character
+        local humanoid = char and char:FindFirstChild("Humanoid")
+    
+        if not (myChar and myChar:FindFirstChild("HumanoidRootPart")) then return end
+        if not (char and char:FindFirstChild("HumanoidRootPart") and humanoid) then return end
+
+		local BillBoardSize = UDim2.new(0, 160, 0, 30)
+		if Config.NameESP and Config.KenESP then
+			BillBoardSize = UDim2.new(0, 160, 0, 50)
+		elseif not Config.NameESP and Config.KenESP then
+			BillBoardSize = UDim2.new(0, 160, 0, 15)
+		end
+
+		billboard.Size = BillBoardSize
+
+        local distance = (myChar.HumanoidRootPart.Position - char.HumanoidRootPart.Position).Magnitude
+        local lines = {}
+
+        if Config.NameESP then
+            local fruitName = ""
+            if Config.FruitESP then
+                pcall(function()
+                    local devilFruit = plr.Data and plr.Data:FindFirstChild("DevilFruit")
+                    if devilFruit and devilFruit.Value then
+                        fruitName = string.format(" <font color='rgb(255,105,180)'>%s</font>", tostring(devilFruit.Value))
+                    end
+                end)
+            end
+            table.insert(lines, string.format(
+                "<font color='rgb(255,255,255)'>%s</font>%s <font color='rgb(0,255,0)'> %.0f m </font>\n" ..
+                "<font color='rgb(0,255,255)'>[%d / %d]</font>",
+                plr.Name, fruitName, distance, math.floor(humanoid.Health), humanoid.MaxHealth
+            ))
+        end
+
+        if Config.KenESP then
+            local KenActiveValue = plr:GetAttribute("KenActive")
+            local KenDodgesLeft = plr:GetAttribute("KenDodgesLeft") or 0
+            local KenMaxDodges = plr:GetAttribute("KenMaxDodges") or 0
+
+            if KenActiveValue == nil then
+                table.insert(lines, "<font color='rgb(200,200,200)'>Ken: None</font>")
+            else
+                local statusText = KenActiveValue and "Active" or "Inactive"
+                local statusColor = KenActiveValue and "rgb(0,255,0)" or "rgb(255,0,0)"
+                
+                table.insert(lines, string.format(
+                    "<font color='rgb(255,165,0)'>Ken: </font><font color='%s'>%s</font><font color='rgb(255,165,0)'> [%d/%d]</font>",
+                    statusColor, statusText, KenDodgesLeft, KenMaxDodges
+                ))
+            end
+        end
+
+        label.Text = table.concat(lines, "\n")
+    end
+
+    updateLabel()
+
+    NameEspConnections[plr] = SiliconTrack(RunService.PostSimulation:Connect(updateLabel))
+end
+
+function addBoxEsp(plr, v2)
+	local hrp = plr.Character.HumanoidRootPart
+	if hrp:FindFirstChild("SiliconBoxESP") then return end
+
+	local box = Instance.new("BoxHandleAdornment")
+	box.Name = "SiliconBoxESP"
+	box.Size = v2 and Vector3.new(45,35,0.1) or Vector3.new(4,7,2)
+	box.Color3 = v2 and Color3.new(0.4,0.4,0.4) or Color3.new(0, 0, 1)
+	box.Transparency = 0.5
+	box.AlwaysOnTop = true
+	box.ZIndex = 5
+	box.Adornee = hrp
+	box.Parent = hrp
+end
+
+function addaHighlight(plr)
+    local character = plr.Character
+    if character and character:FindFirstChild("SiliconHighlight") then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "SiliconHighlight"
+    highlight.FillColor = Color3.fromRGB(195, 130, 254)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.5
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = character
+end
+
+task.spawn(function()
+    while task.wait(1) do
+        if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then continue end
+        
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr == player then continue end
+            local char = plr.Character
+            if not char or not char:FindFirstChild("HumanoidRootPart") or not char:FindFirstChild("Head") then continue end
+            
+            local hrp = char.HumanoidRootPart
+            local head = char.Head
+            local humanoid = char:FindFirstChild("Humanoid")
+
+            if Config.NameESP  or Config.KenESP then addNameEsp(plr) end
+            if Config.BoxESPV1 then addBoxEsp(plr, false) end
+            if Config.BoxESPV2 then addBoxEsp(plr, true) end
+			if Config.HighlightESP then addaHighlight(plr) end
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.05) do
+        if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") or not Config.TracerESP then
+            continue 
+        end
+
+        local myHRP = player.Character.HumanoidRootPart
+        local myPos, onScreen1 = camera:WorldToViewportPoint(myHRP.Position)
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr == player then continue end
+            local char = plr.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local humanoid = char and char:FindFirstChild("Humanoid")
+
+            if Config.TracerESP and hrp and humanoid and humanoid.Health > 0 then
+                if not tracers[plr] then
+                    local line = SiliconTrackDrawing(Drawing.new("Line"))
+                    line.Thickness = 2
+                    line.Color = Color3.fromRGB(222,225,255)
+                    tracers[plr] = line
+                end
+
+                local targetPos, onScreen2 = camera:WorldToViewportPoint(hrp.Position)
+                local line = tracers[plr]
+
+                if onScreen1 and onScreen2 then
+                    line.From = Vector2.new(myPos.X, myPos.Y)
+                    line.To = Vector2.new(targetPos.X, targetPos.Y)
+                    line.Visible = true
+                else
+                    line.Visible = false
+                end
+            else
+                if tracers[plr] then
+                    tracers[plr]:Remove()
+                    tracers[plr] = nil
+                end
+            end
+        end
+    end
+end)
+
+local nameespSwitch = SiliconAddToggle(espFrame, "Name ESP", Config.NameESP, function(state)
+	Config.NameESP = state
+	SaveConfig()
+	if state then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player then
+				addNameEsp(plr)
+			end
+		end
+	elseif not state and not Config.KenESP then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character and plr.Character:FindFirstChild("Head") then
+				local esp = plr.Character.Head:FindFirstChild("SiliconNameESP")
+				if NameEspConnections[plr] then
+					NameEspConnections[plr]:Disconnect()
+					NameEspConnections[plr] = nil
+				end
+				if esp then esp:Destroy() end
+			end
+		end
+	end
+end)
+
+local box1espSwitch = SiliconAddToggle(espFrame, "Box ESP V1", Config.BoxESPV1, function(state)
+	Config.BoxESPV1 = state
+	SaveConfig()
+	if Config.BoxESPV1 then
+		Config.BoxESPV2 = false 
+		SaveConfig()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player then
+				addBoxEsp(plr, false)
+			end
+		end
+	else
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local hrp = plr.Character.HumanoidRootPart
+				local box = hrp:FindFirstChild("SiliconBoxESP")
+				if box then box:Destroy() end
+			end
+		end
+	end
+end)
+
+local box2espSwitch = SiliconAddToggle(espFrame, "Box ESP V2", Config.BoxESPV2, function(state)
+	Config.BoxESPV2 = state
+	SaveConfig()
+	if Config.BoxESPV2 then
+		Config.BoxESPV1 = false
+		SaveConfig() 
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player then
+				addBoxEsp(plr, true)
+			end
+		end
+	else
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local hrp = plr.Character.HumanoidRootPart
+				local box = hrp:FindFirstChild("SiliconBoxESP")
+				if box then box:Destroy() end
+			end
+		end
+	end
+end)
+
+local tracerespSwitch = SiliconAddToggle(espFrame, "Tracer ESP", Config.TracerESP, function(state)
+	Config.TracerESP = state
+	SaveConfig()
+	if state then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player and not tracers[plr] and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local line = SiliconTrackDrawing(Drawing.new("Line"))
+				line.Thickness = 2
+				line.Color = Color3.fromRGB(222,225,255)
+				tracers[plr] = line
+			end
+		end
+	else
+		for plr, line in pairs(tracers) do
+			if line then
+				line:Remove()
+			end
+			tracers[plr] = nil
+		end
+	end
+end)
+
+local highlighSwitch = SiliconAddToggle(espFrame, "Highlight ESP", Config.HighlightESP, function(state)
+	Config.HighlightESP = state
+	SaveConfig()
+	if state then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player and not tracers[plr] and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				addaHighlight(plr)
+			end
+		end
+	else
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local highlight = plr.Character:FindFirstChild("SiliconHighlight")
+				if highlight then
+					highlight:Destroy()
+				end
+			end
+		end
+	end
+end)
+
+local kenespSwitch = SiliconAddToggle(espFrame, "Ken ESP", Config.KenESP, function(state)
+	Config.KenESP = state
+	SaveConfig()
+	if state then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= player and not tracers[plr] and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				addNameEsp(plr)
+			end
+		end
+	elseif not state and not Config.NameESP then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+				local esp = plr.Character.Head:FindFirstChild("SiliconNameESP")
+				if NameEspConnections[plr] then
+					NameEspConnections[plr]:Disconnect()
+					NameEspConnections[plr] = nil
+				end
+				if esp then esp:Destroy() end
+			end
+		end
+	end
+end)
+
+local fruitespSwitch = SiliconAddToggle(espFrame, "Fruit ESP", Config.FruitESP, function(state)
+	Config.FruitESP = state
+	SaveConfig()
+end)
+
+function flygui()
+	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local LocalPlayer = Players.LocalPlayer
+
+
+	local main = Instance.new("ScreenGui")
+	main.Name = "main"
+	main.Parent = playerGui
+	main.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	main.ResetOnSpawn = false
+
+	local Frame = Instance.new("Frame", main)
+	Frame.Size = UDim2.new(0, 190, 0, 57)
+	Frame.Position = UDim2.new(0.1, 0, 0.38, 0)
+	Frame.Active = true
+	Frame.Draggable = true
+	Frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+	Frame.BackgroundTransparency = 0.1
+
+	function addUICorner(obj, radius)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0,radius)
+		corner.Parent = obj
+	end
+	addUICorner(Frame, 10)
+
+	function createButton(name, parent, size, pos, text, bgColor, textColor, textSize)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.Parent = parent
+		btn.Size = size
+		btn.Position = pos
+		btn.Text = text
+		btn.FontFace = CUSTOM_FONT or Enum.Font.RobotoMono
+		btn.TextColor3 = textColor
+		btn.TextSize = textSize
+		btn.BackgroundColor3 = bgColor
+		btn.BackgroundTransparency = 0.1
+		addUICorner(btn, 8)
+		return btn
+	end
+
+	local up = createButton("up", Frame, UDim2.new(0,44,0,28), UDim2.new(0,0,0,0), "UP", Color3.fromRGB(0,0,0), Color3.fromRGB(255,255,255), 14)
+	local down = createButton("down", Frame, UDim2.new(0,44,0,28), UDim2.new(0,0,0.49,0), "DOWN", Color3.fromRGB(50,50,50), Color3.fromRGB(255,255,255), 14)
+	local onof = createButton("onof", Frame, UDim2.new(0,56,0,28), UDim2.new(0.7,0,0.49,0), "fly", Color3.fromRGB(0,0,0), Color3.fromRGB(255,255,255), 14)
+	local plus = createButton("plus", Frame, UDim2.new(0,45,0,28), UDim2.new(0.23,0,0,0), "+", Color3.fromRGB(50,50,50), Color3.fromRGB(255,255,255), 14)
+	local mine = createButton("mine", Frame, UDim2.new(0,45,0,29), UDim2.new(0.23,0,0.49,0), "-", Color3.fromRGB(50,50,50), Color3.fromRGB(255,255,255), 14)
+	local closebutton = createButton("Close", Frame, UDim2.new(0,45,0,28), UDim2.new(0,0,-1,27), "X", Color3.fromRGB(200,0,0), Color3.fromRGB(255,255,255), 30)
+	local mini = createButton("minimize", Frame, UDim2.new(0,45,0,28), UDim2.new(0,44,-1,27), "-", Color3.fromRGB(0,0,0), Color3.fromRGB(255,255,255), 40)
+	local mini2 = createButton("minimize2", Frame, UDim2.new(0,45,0,28), UDim2.new(0,44,-1,57), "+", Color3.fromRGB(50,50,50), Color3.fromRGB(255,255,255), 40)
+	mini2.Visible = false
+
+	local TextLabel = Instance.new("TextLabel", Frame)
+	TextLabel.Size = UDim2.new(0,100,0,28)
+	TextLabel.Position = UDim2.new(0.47,0,0,0)
+	TextLabel.Text = "Silicon hub fly"
+	TextLabel.FontFace = CUSTOM_FONT or Enum.Font.RobotoMono
+	TextLabel.TextColor3 = Color3.fromRGB(255,255,255)
+	TextLabel.TextScaled = true
+	TextLabel.TextWrapped = true
+	TextLabel.BackgroundColor3 = Color3.fromRGB(20,20,20)
+	TextLabel.BackgroundTransparency = 0.1
+	addUICorner(TextLabel, 8)
+
+	local speed = Instance.new("TextBox", Frame)
+	speed.Size = UDim2.new(0,44,0,28)
+	speed.Position = UDim2.new(0.47,0,0.49,0)
+	speed.Text = "1"
+	speed.FontFace = CUSTOM_FONT or Enum.Font.RobotoMono
+	speed.TextColor3 = Color3.fromRGB(255,255,255)
+	speed.TextScaled = true
+	speed.TextWrapped = true
+	speed.BackgroundColor3 = Color3.fromRGB(20,20,20)
+	speed.BackgroundTransparency = 0.1
+	addUICorner(speed, 8)
+
+	local speeds = 1
+	local nowe = false
+	local speaker = LocalPlayer
+
+	local connection
+
+	function Loop()
+		if connection then
+			connection:Disconnect()
+		end
+	
+		connection = SiliconTrack(RunService.Heartbeat:Connect(function()
+			if not nowe or not speaker.Character or not speaker.Character:FindFirstChild("Humanoid") then 
+				connection:Disconnect()
+				connection = nil
+				return 
+			end
+
+		if main and nowe then
+				speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+
+				if speaker.Character.Humanoid:GetState() ~= Enum.HumanoidStateType.Swimming then
+					speaker.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+				end
+			else
+				speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, true)
+			end
+		end))
+	end
+
+	onof.MouseButton1Down:connect(function()
+		if nowe == true then
+			nowe = false
+
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Flying,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Freefall,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Landed,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Physics,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Running,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.RunningNoPhysics,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.StrafingNoPhysics,true)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming,true)
+			speaker.Character.Humanoid:ChangeState(Enum.HumanoidStateType.RunningNoPhysics)
+			connection:Disconnect()
+			connection = nil
+		else 
+			nowe = true
+			
+			for i = 1, speeds do
+				spawn(function()
+
+					local hb = game:GetService("RunService").Heartbeat	
+
+					tpwalking = true
+					local chr = game.Players.LocalPlayer.Character
+					local hum = chr and chr:FindFirstChildWhichIsA("Humanoid")
+					while tpwalking and hb:Wait() and chr and hum and hum.Parent do
+						if hum.MoveDirection.Magnitude > 0 then
+							chr:TranslateBy(hum.MoveDirection)
+						end
+					end
+				end)
+			end
+			game.Players.LocalPlayer.Character.Animate.Disabled = true
+			local Char = game.Players.LocalPlayer.Character
+			local Hum = Char:FindFirstChildOfClass("Humanoid") or Char:FindFirstChildOfClass("AnimationController")
+
+			for i,v in next, Hum:GetPlayingAnimationTracks() do
+				v:AdjustSpeed(0)
+			end
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Flying,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Freefall,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Landed,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Physics,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.PlatformStanding,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Running,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.RunningNoPhysics,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Seated,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.StrafingNoPhysics,false)
+			speaker.Character.Humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming,false)
+			speaker.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+			Loop()
+		end
+
+		if game:GetService("Players").LocalPlayer.Character:FindFirstChildOfClass("Humanoid").RigType == Enum.HumanoidRigType.R6 then
+
+			local plr = game.Players.LocalPlayer
+			local torso = plr.Character.Torso
+			local flying = true
+			local deb = true
+			local ctrl = {f = 0, b = 0, l = 0, r = 0}
+			local lastctrl = {f = 0, b = 0, l = 0, r = 0}
+			local maxspeed = 50
+			local speed = 0
+
+			local bg = Instance.new("BodyGyro", torso)
+			bg.P = 9e4
+			bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+			bg.cframe = torso.CFrame
+			local bv = Instance.new("BodyVelocity", torso)
+			bv.velocity = Vector3.new(0,0.1,0)
+			bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+			if nowe == true then
+				plr.Character.Humanoid.PlatformStand = true
+			end
+			while nowe == true or game:GetService("Players").LocalPlayer.Character.Humanoid.Health == 0 do
+				game:GetService("RunService").RenderStepped:Wait()
+
+				if ctrl.l + ctrl.r ~= 0 or ctrl.f + ctrl.b ~= 0 then
+					speed = speed+.5+(speed/maxspeed)
+					if speed > maxspeed then
+						speed = maxspeed
+					end
+				elseif not (ctrl.l + ctrl.r ~= 0 or ctrl.f + ctrl.b ~= 0) and speed ~= 0 then
+					speed = speed-1
+					if speed < 0 then
+						speed = 0
+					end
+				end
+				if (ctrl.l + ctrl.r) ~= 0 or (ctrl.f + ctrl.b) ~= 0 then
+					bv.velocity = ((game.Workspace.CurrentCamera.CoordinateFrame.lookVector * (ctrl.f+ctrl.b)) + ((game.Workspace.CurrentCamera.CoordinateFrame * CFrame.new(ctrl.l+ctrl.r,(ctrl.f+ctrl.b)*.2,0).p) - game.Workspace.CurrentCamera.CoordinateFrame.p))*speed
+					lastctrl = {f = ctrl.f, b = ctrl.b, l = ctrl.l, r = ctrl.r}
+				elseif (ctrl.l + ctrl.r) == 0 and (ctrl.f + ctrl.b) == 0 and speed ~= 0 then
+					bv.velocity = ((game.Workspace.CurrentCamera.CoordinateFrame.lookVector * (lastctrl.f+lastctrl.b)) + ((game.Workspace.CurrentCamera.CoordinateFrame * CFrame.new(lastctrl.l+lastctrl.r,(lastctrl.f+lastctrl.b)*.2,0).p) - game.Workspace.CurrentCamera.CoordinateFrame.p))*speed
+				else
+					bv.velocity = Vector3.new(0,0,0)
+				end
+				bg.cframe = game.Workspace.CurrentCamera.CoordinateFrame * CFrame.Angles(-math.rad((ctrl.f+ctrl.b)*50*speed/maxspeed),0,0)
+			end
+			ctrl = {f = 0, b = 0, l = 0, r = 0}
+			lastctrl = {f = 0, b = 0, l = 0, r = 0}
+			speed = 0
+			bg:Destroy()
+			bv:Destroy()
+			plr.Character.Humanoid.PlatformStand = false
+			game.Players.LocalPlayer.Character.Animate.Disabled = false
+			tpwalking = false
+		else
+			local plr = game.Players.LocalPlayer
+			local UpperTorso = plr.Character.UpperTorso
+			local flying = true
+			local deb = true
+			local ctrl = {f = 0, b = 0, l = 0, r = 0}
+			local lastctrl = {f = 0, b = 0, l = 0, r = 0}
+			local maxspeed = 50
+			local speed = 0
+
+
+			local bg = Instance.new("BodyGyro", UpperTorso)
+			bg.P = 9e4
+			bg.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+			bg.cframe = UpperTorso.CFrame
+			local bv = Instance.new("BodyVelocity", UpperTorso)
+			bv.velocity = Vector3.new(0,0.1,0)
+			bv.maxForce = Vector3.new(9e9, 9e9, 9e9)
+			if nowe == true then
+				plr.Character.Humanoid.PlatformStand = true
+			end
+			while nowe == true or game:GetService("Players").LocalPlayer.Character.Humanoid.Health == 0 do
+				wait()
+
+				if ctrl.l + ctrl.r ~= 0 or ctrl.f + ctrl.b ~= 0 then
+					speed = speed+.5+(speed/maxspeed)
+					if speed > maxspeed then
+						speed = maxspeed
+					end
+				elseif not (ctrl.l + ctrl.r ~= 0 or ctrl.f + ctrl.b ~= 0) and speed ~= 0 then
+					speed = speed-1
+					if speed < 0 then
+						speed = 0
+					end
+				end
+				if (ctrl.l + ctrl.r) ~= 0 or (ctrl.f + ctrl.b) ~= 0 then
+					bv.velocity = ((game.Workspace.CurrentCamera.CoordinateFrame.lookVector * (ctrl.f+ctrl.b)) + ((game.Workspace.CurrentCamera.CoordinateFrame * CFrame.new(ctrl.l+ctrl.r,(ctrl.f+ctrl.b)*.2,0).p) - game.Workspace.CurrentCamera.CoordinateFrame.p))*speed
+					lastctrl = {f = ctrl.f, b = ctrl.b, l = ctrl.l, r = ctrl.r}
+				elseif (ctrl.l + ctrl.r) == 0 and (ctrl.f + ctrl.b) == 0 and speed ~= 0 then
+					bv.velocity = ((game.Workspace.CurrentCamera.CoordinateFrame.lookVector * (lastctrl.f+lastctrl.b)) + ((game.Workspace.CurrentCamera.CoordinateFrame * CFrame.new(lastctrl.l+lastctrl.r,(lastctrl.f+lastctrl.b)*.2,0).p) - game.Workspace.CurrentCamera.CoordinateFrame.p))*speed
+				else
+					bv.velocity = Vector3.new(0,0,0)
+				end
+
+				bg.cframe = game.Workspace.CurrentCamera.CoordinateFrame * CFrame.Angles(-math.rad((ctrl.f+ctrl.b)*50*speed/maxspeed),0,0)
+			end
+			ctrl = {f = 0, b = 0, l = 0, r = 0}
+			lastctrl = {f = 0, b = 0, l = 0, r = 0}
+			speed = 0
+			bg:Destroy()
+			bv:Destroy()
+			plr.Character.Humanoid.PlatformStand = false
+			game.Players.LocalPlayer.Character.Animate.Disabled = false
+			tpwalking = false
+		end
+	end)
+
+	local tis
+
+	up.MouseButton1Down:connect(function()
+		tis = up.MouseEnter:connect(function()
+			while tis do
+				wait()
+				game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0,1,0)
+			end
+		end)
+	end)
+
+	up.MouseLeave:connect(function()
+		if tis then
+			tis:Disconnect()
+			tis = nil
+		end
+	end)
+
+	local dis
+
+	down.MouseButton1Down:connect(function()
+		dis = down.MouseEnter:connect(function()
+			while dis do
+				wait()
+				game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0,-1,0)
+			end
+		end)
+	end)
+
+	down.MouseLeave:connect(function()
+		if dis then
+			dis:Disconnect()
+			dis = nil
+		end
+	end)
+
+
+	SiliconTrack(game:GetService("Players").LocalPlayer.CharacterAdded:Connect(function(char)
+		wait(0.7)
+		game.Players.LocalPlayer.Character.Humanoid.PlatformStand = false
+		game.Players.LocalPlayer.Character.Animate.Disabled = false
+
+	end))
+
+
+	plus.MouseButton1Down:connect(function()
+		speeds = speeds + 1
+		speed.Text = speeds
+		if nowe == true then
+
+			tpwalking = false
+			for i = 1, speeds do
+				spawn(function()
+
+					local hb = game:GetService("RunService").Heartbeat	
+
+					tpwalking = true
+					local chr = game.Players.LocalPlayer.Character
+					local hum = chr and chr:FindFirstChildWhichIsA("Humanoid")
+					while tpwalking and hb:Wait() and chr and hum and hum.Parent do
+						if hum.MoveDirection.Magnitude > 0 then
+							chr:TranslateBy(hum.MoveDirection)
+						end
+					end
+
+				end)
+			end
+		end
+	end)
+	mine.MouseButton1Down:connect(function()
+		if speeds == 1 then
+			speed.Text = 'cannot be less than 1'
+			wait(1)
+			speed.Text = speeds
+		else
+			speeds = speeds - 1
+			speed.Text = speeds
+			if nowe == true then
+				tpwalking = false
+				for i = 1, speeds do
+					spawn(function()
+
+						local hb = game:GetService("RunService").Heartbeat	
+
+						tpwalking = true
+						local chr = game.Players.LocalPlayer.Character
+						local hum = chr and chr:FindFirstChildWhichIsA("Humanoid")
+						while tpwalking and hb:Wait() and chr and hum and hum.Parent do
+							if hum.MoveDirection.Magnitude > 0 then
+								chr:TranslateBy(hum.MoveDirection)
+							end
+						end
+
+					end)
+				end
+			end
+		end
+	end)
+
+	SiliconTrack(closebutton.MouseButton1Click:Connect(function()
+		main:Destroy()
+	end))
+
+	SiliconTrack(mini.MouseButton1Click:Connect(function()
+		up.Visible = false
+		down.Visible = false
+		onof.Visible = false
+		plus.Visible = false
+		speed.Visible = false
+		mine.Visible = false
+		mini.Visible = false
+		mini2.Visible = true
+		main.Frame.BackgroundTransparency = 1
+		closebutton.Position =  UDim2.new(0, 0, -1, 57)
+	end))
+	
+	SiliconTrack(mini2.MouseButton1Click:Connect(function()
+		up.Visible = true
+		down.Visible = true
+		onof.Visible = true
+		plus.Visible = true
+		speed.Visible = true
+		mine.Visible = true
+		mini.Visible = true
+		mini2.Visible = false
+		main.Frame.BackgroundTransparency = 0 
+		closebutton.Position =  UDim2.new(0, 0, -1, 27)
+	end))
+
+	SiliconTrack(speed.FocusLost:Connect(function()
+		local newSpeed = tonumber(speed.Text)
+		if newSpeed and newSpeed > 0 then
+			speeds = newSpeed
+			if nowe == true then
+				tpwalking = false
+				for i = 1, speeds do
+					spawn(function()
+
+						local hb = game:GetService("RunService").Heartbeat	
+
+						tpwalking = true
+						local chr = game.Players.LocalPlayer.Character
+						local hum = chr and chr:FindFirstChildWhichIsA("Humanoid")
+						while tpwalking and hb:Wait() and chr and hum and hum.Parent do
+							if hum.MoveDirection.Magnitude > 0 then
+								chr:TranslateBy(hum.MoveDirection)
+							end
+						end
+
+					end)
+				end
+			end
+		elseif newSpeed and newSpeed < 1 then
+			speed.Text = 'cannot be less than 1'
+			wait(1)
+			speed.Text = speeds
+		else
+			speed.Text = 'Invalid value'
+			wait(1)
+			speed.Text = speeds
+		end
+	end))
+end
+
+local flyguiButton =SiliconAddButton(otherLeftScroll,"Fly Gui")
+SiliconTrack(flyguiButton.MouseButton1Click:Connect(function()
+	flygui()
+end))
+
+local FPSBoostButton =SiliconAddButton(otherLeftScroll,"FPS Boost")
+SiliconTrack(FPSBoostButton.MouseButton1Click:Connect(function()
+	local decalsyeeted = true
+	local g = game
+	local w = g.Workspace
+	local l = g.Lighting
+	local t = w.Terrain    
+	sethiddenproperty(l, "Technology", 2)
+	sethiddenproperty(t, "Decoration", false)
+	t.WaterWaveSize = 0
+	t.WaterWaveSpeed = 0
+	t.WaterReflectance = 0
+	t.WaterTransparency = 0
+	l.GlobalShadows = false
+	l.FogEnd = 9e9
+	l.Brightness = 0
+	settings().Rendering.QualityLevel = "Level01"    
+	function optimizePart(v)
+		if v:IsA("Part") or v:IsA("Union") or v:IsA("CornerWedgePart") or v:IsA("TrussPart") then
+			v.Material = "Plastic"
+			v.Reflectance = 0
+		elseif v:IsA("Decal") or v:IsA("Texture") and decalsyeeted then
+			v.Transparency = 1
+		elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+			v.Lifetime = NumberRange.new(0)
+		elseif v:IsA("Explosion") then
+			v.BlastPressure = 1
+			v.BlastRadius = 1
+		elseif v:IsA("Fire") or v:IsA("SpotLight") or v:IsA("Smoke") or v:IsA("Sparkles") then
+			v.Enabled = false
+		elseif v:IsA("MeshPart") then
+			v.Material = "Plastic"
+			v.Reflectance = 0
+			v.TextureID = 10385902758728957
+		end
+	end    
+	for i, v in pairs(w:GetDescendants()) do
+		if v:IsA("Part") or v:IsA("Union") or v:IsA("CornerWedgePart") or v:IsA("TrussPart") or v:IsA("MeshPart") then
+			optimizePart(v)
+		end
+	end
+	for i, e in pairs(l:GetChildren()) do
+		if e:IsA("BlurEffect") or e:IsA("SunRaysEffect") or e:IsA("ColorCorrectionEffect") or e:IsA("BloomEffect") or e:IsA("DepthOfFieldEffect") then
+			e.Enabled = false
+		end
+	end
+end))
+
+function Desync()
+	function Active()
+		function respawn()
+			local character = player.Character or player.CharacterAdded:Wait()
+			local humanoid = character:WaitForChild("Humanoid")
+			if humanoid then
+				if bloxFruitsMode then
+					humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+				else
+	    			humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+	    			character:ClearAllChildren()
+	    			local newChar = Instance.new('Model')
+	    			newChar.Parent = workspace
+	    			player.Character = newChar
+	    			task.wait()
+	    			player.Character = character
+	    			newChar:Destroy()
+				end
+			end
+		end
+		
+		pcall(function() raknet.desync(true) end)
+
+		respawn()
+	end
+
+	Active()
+end
+
+local desyncButton = SiliconAddButton(otherLeftScroll,"Desync")
+SiliconTrack(desyncButton.MouseButton1Click:Connect(function()
+	Desync()
+end))
+
+local hitboxSize =Vector3.new(2,2,1)
+local hitboxVisible = false
+local hitboxInputValue =Vector3.new(60,60,60)
+
+function setHitbox()
+	for _,player in pairs(Players:GetPlayers()) do
+		if player ~= game.Players.LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			local hrp = player.Character.HumanoidRootPart
+			hrp.Size = hitboxSize
+			hrp.Transparency = hitboxVisible and 0.9 or 1
+			hrp.BrickColor = BrickColor.new("Really blue")
+			hrp.Material = Enum.Material.Neon
+			hrp.CanCollide = false
+		end
+	end
+end
+
+local setHitboxSwitch = SiliconAddToggle(otherRightScroll, "Hitbox Enabled", false, function(state)
+	if state then
+		hitboxSize = hitboxInputValue
+	else
+		hitboxSize = Vector3.new(2, 2, 1)
+	end
+	setHitbox()
+end)
+
+local hitboxSizeInput = SiliconAddInput(otherRightScroll, "Hitbox Size", "60", function(value)
+	local num = tonumber(value)
+	if num then
+		hitboxSize = Vector3.new(num, num, num)
+		hitboxInputValue =Vector3.new(num, num, num)
+		setHitbox()
+	end
+end)
+
+local hitboxVisibleSwitch = SiliconAddToggle(otherRightScroll, "Hitbox Visible", false, function(state)
+	hitboxVisible = state
+	setHitbox()
+end)
+
+local removeAnimationConnection =nil
+
+local removeAnimationSwitch =SiliconAddToggle(otherRightScroll,"Remove Animation",Config.RemoveAnimation,function(state)	
+	Config.RemoveAnimation = state
+	SaveConfig()
+	local character = player.Character or player.CharacterAdded:Wait()
+	local humanoid = character:WaitForChild("Humanoid")
+	if Config.RemoveAnimation then
+		for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+			track:Stop()
+		end
+		removeAnimationConnection = SiliconTrack(humanoid.AnimationPlayed:Connect(function(track)
+			track:Stop()
+		end))
+	else
+		if removeAnimationConnection then
+			removeAnimationConnection:Disconnect()
+			removeAnimationConnection = nil
+		end
+	end
+end)
+
+SiliconTrack(player.CharacterAdded:Connect(function(char)
+	if Config.RemoveAnimation then
+		if removeAnimationConnection then
+			removeAnimationConnection:Disconnect()
+			removeAnimationConnection = nil
+		end
+		local humanoid = char:WaitForChild("Humanoid")
+		for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+			track:Stop()
+		end
+		removeAnimationConnection = SiliconTrack(humanoid.AnimationPlayed:Connect(function(track)
+			track:Stop()
+		end))
+	end
+end))
+
+local noClipConnection =nil
+local noClipChar, noClipParts, noClipRefreshAt = nil, {}, 0
+local function noClipRebuild()
+	noClipChar = player.Character
+	noClipParts = {}
+	if noClipChar then
+		for _, p in ipairs(noClipChar:GetDescendants()) do
+			if p:IsA("BasePart") then noClipParts[#noClipParts + 1] = p end
+		end
+	end
+end
+function setUpNoClip()
+	noClipRebuild()
+	noClipRefreshAt = os.clock() + 0.5
+	noClipConnection = SiliconTrack(RunService.Stepped:Connect(function()
+		local now = os.clock()
+		if player.Character ~= noClipChar or now >= noClipRefreshAt then
+			noClipRebuild()
+			noClipRefreshAt = now + 0.5
+		end
+		for i = 1, #noClipParts do
+			local p = noClipParts[i]
+			if p.Parent ~= nil then p.CanCollide = false end
+		end
+	end))
+end
+
+local noClipSwitch =SiliconAddToggle(otherRightScroll,"NoClip",Config.NoClip,function(state)
+	Config.NoClip = state
+	SaveConfig()
+	local char = player.Character or player.CharacterAdded:Wait()
+	if noClipConnection then
+		noClipConnection:Disconnect() end
+	if Config.NoClip then
+		setUpNoClip()
+	else
+		for _, p in ipairs(char:GetDescendants()) do
+			if p:IsA("BasePart") then p.CanCollide = true end
+		end
+	end
+end)
+
+function applySpin(character)
+	local hrp = character:WaitForChild("HumanoidRootPart")
+	if not hrp:FindFirstChild("SiliconSpinning") then
+		local Spin = Instance.new("BodyAngularVelocity")
+		Spin.Name = "SiliconSpinning"
+		Spin.Parent = player.Character:WaitForChild("HumanoidRootPart")
+		Spin.MaxTorque = Vector3.new(0, math.huge, 0)
+		Spin.AngularVelocity = Vector3.new(0,30,0)
+	end
+end
+
+local spinSwitch = SiliconAddToggle(otherRightScroll,"Spin",Config.Spin,function(state)
+	Config.Spin = state
+	SaveConfig()
+	if state and player.Character then
+		applySpin(player.Character)
+	elseif not state and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		if player.Character.HumanoidRootPart:FindFirstChild("SiliconSpinning") then
+			player.Character.HumanoidRootPart.SiliconSpinning:Destroy()
+		end
+	end
+end)
+
+SiliconTrack(player.CharacterAdded:Connect(function(character)
+	if Config.Spin then
+		applySpin(character)
+	end
+end))
+
+local speedV2Conn
+
+function setUpSpeedV2()
+	speedV2Conn = SiliconTrack(game:GetService("RunService").RenderStepped:Connect(function()
+		local char = player.Character
+		if char then
+			local hrp = char:FindFirstChild("HumanoidRootPart")
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hrp and hum then
+				local delta = hum.MoveDirection
+				if delta.Magnitude > 0 then
+					local alpha = Vector3.new(delta.X, 0, delta.Z).Unit
+					hrp.CFrame = hrp.CFrame + alpha * 4.5
+				end
+			end
+		end
+	end))
+end
+
+local speedHackV2Switch = SiliconAddToggle(otherRightScroll,"Speed Hack V2",Config.SpeedHackV2,function(state)
+	Config.SpeedHackV2 = state
+	SaveConfig()
+	if speedV2Conn then
+		speedV2Conn:Disconnect()
+		speedV2Conn = nil
+	end
+	if state then
+		setUpSpeedV2()
+	end
+end)
+
+local SpeedConnection
+function ApplySpeed()
+	local Character = player.Character
+	if Character then
+		local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+		if Humanoid then
+			if Config.SpeedHack and Config.SpeedValue then
+				if SpeedConnection then
+					SpeedConnection:Disconnect()
+				end
+				Humanoid.WalkSpeed = Config.SpeedValue
+				SpeedConnection = SiliconTrack(Humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+					if Config.SpeedHack then
+						Humanoid.WalkSpeed = Config.SpeedValue
+					end
+				end))
+			else
+				Humanoid.WalkSpeed = 16
+				if SpeedConnection then
+					SpeedConnection:Disconnect()
+				end
+			end
+		end
+	end
+end
+
+local speedHackSwitch = SiliconAddToggle(otherRightScroll,"Speed Hack",Config.SpeedHack,function(state)
+	Config.SpeedHack = state
+	SaveConfig()
+	ApplySpeed()
+end)
+
+local speedHackInput =SiliconAddInput(otherRightScroll,"Speed Value",tostring(Config.SpeedValue),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.SpeedValue =num
+		SaveConfig()
+		ApplySpeed()
+	end
+end)
+
+local JumpConnection
+function ApplyJumpPower()
+	local Character = player.Character
+	if Character then
+		local Humanoid = Character:FindFirstChildOfClass("Humanoid")
+		if Humanoid then
+			if Config.JumpHack and Config.JumpValue then
+				if JumpConnection then
+					JumpConnection:Disconnect()
+				end
+				Humanoid.UseJumpPower = true
+				Humanoid.JumpPower = Config.JumpValue
+				JumpConnection = SiliconTrack(Humanoid:GetPropertyChangedSignal("JumpPower"):Connect(function()
+					if Config.JumpHack then
+						Humanoid.JumpPower = Config.JumpValue
+					end
+				end))
+			else
+				Humanoid.JumpPower = 50
+				if JumpConnection then
+					JumpConnection:Disconnect()
+				end
+			end
+		end
+	end
+end
+
+local jumpHackSwitch = SiliconAddToggle(otherRightScroll,"Jump Hack",Config.JumpHack,function(state)
+	Config.JumpHack = state
+	SaveConfig()
+	ApplyJumpPower()
+end)
+
+local jumpHackInput = SiliconAddInput(otherRightScroll,"Jump Value",tostring(Config.JumpValue),function(value)
+	local num =tonumber(value)
+	if num and num >= 0 then
+		Config.JumpValue =num
+		SaveConfig()
+		ApplyJumpPower()
+	end
+end)
+
+local infinityJumpSwitch = SiliconAddToggle(otherRightScroll,"Infinity Jump",Config.InfJump,function(state)
+	Config.InfJump = state
+	SaveConfig()
+end)
+
+SiliconTrack(UserInputService.JumpRequest:Connect(function()
+    if not Config.InfJump then return end
+	local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+
+    if humanoid and hrp then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        
+		local JUMP_POWER = 62.5
+		if Config.JumpValue and Config.JumpHack then
+			JUMP_POWER = Config.JumpValue
+		end
+
+        hrp.Velocity = Vector3.new(hrp.Velocity.X, JUMP_POWER, hrp.Velocity.Z)
+    end
+end))
+
+SiliconTrack(player.CharacterAdded:Connect(function()
+	task.wait(1)
+	ApplySpeed()
+	ApplyJumpPower()
+end))
+
+cameraFOVinput = SiliconAddInput(otherRightScroll,"Camera FOV",tostring(Config.CameraFOV),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.CameraFOV = num
+		SaveConfig()
+		workspace.CurrentCamera.FieldOfView = Config.CameraFOV
+	end
+end)
+
+CameraMaxZoomInput = SiliconAddInput(otherRightScroll,"Max Camera Zoom",tostring(Config.CameraMaxZoom),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.CameraMaxZoom = num
+		player.CameraMaxZoomDistance = Config.CameraMaxZoom
+		SaveConfig()
+	end
+end)
+
+local _statsFrameCount = 0
+local _statsLastTime = tick()
+local _statsFps = 0
+local _statsHeartbeatConn = nil
+local _statsUpdateConn = nil
+
+local function _statsStart()
+	_statsFrameCount = 0
+	_statsLastTime = tick()
+	_statsHeartbeatConn = SiliconTrack(RunService.Heartbeat:Connect(function()
+		_statsFrameCount += 1
+	end))
+	_statsUpdateConn = task.spawn(function()
+		while true do
+			task.wait(0.5)
+			local now = tick()
+			local elapsed = now - _statsLastTime
+			if elapsed >= 1 then
+				_statsFps = math.floor(_statsFrameCount / elapsed)
+				_statsFrameCount = 0
+				_statsLastTime = now
+			end
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local ping = math.floor(player:GetNetworkPing() * 1000)
+				local pos = hrp.Position
+				statsLabel.Text = string.format("FPS: %d | Ping: %dms | POS: (%.1f, %.1f, %.1f)", _statsFps, ping, pos.X, pos.Y, pos.Z)
+			end
+		end
+	end)
+end
+
+local function _statsStop()
+	if _statsHeartbeatConn then
+		_statsHeartbeatConn:Disconnect()
+		_statsHeartbeatConn = nil
+	end
+	if _statsUpdateConn then
+		task.cancel(_statsUpdateConn)
+		_statsUpdateConn = nil
+	end
+end
+
+local statsSwitch = SiliconAddToggle(otherRightScroll,"Stats Gui",Config.StatsGui,function(state)
+	Config.StatsGui = state
+	SaveConfig()
+	statsGui.Enabled = state
+	_statsStop()
+	if state then
+		_statsStart()
+	end
+end)
+
+function setff(flag,value)
+	local type = type or typeof
+	if type(flag) ~= "string" then return end
+	local FFlag = flag:gsub("DFInt", ""):gsub("DFFlag", ""):gsub("FFlag", ""):gsub("FInt", ""):gsub("DFString", ""):gsub("FString", "") or flag
+	
+	if getfflag(FFlag) ~= nil then
+		return setfflag(FFlag, tostring(value))
+	end
+end
+
+local FFlagsBox = SiliconAddInput(otherRightScroll,"FFlags",Config.FFlags,function(value)
+	Config.FFlags = value
+	SaveConfig()
+	if Config.FFlagEnabled and Config.FFlags ~= nil then
+    	local s = HttpService:JSONDecode(value:gsub('"True"', "true"):gsub('"False"', "false"))
+    	for i,v in s do
+        	setff(i,v)
+    	end
+	end
+end)
+
+local FFlagSwitch = SiliconAddToggle(otherRightScroll,"Set FFlag",Config.FFlagEnabled,function(state)
+	Config.FFlagEnabled = state
+	SaveConfig()
+	if Config.FFlagEnabled and Config.FFlags ~= nil then
+		local s = HttpService:JSONDecode(Config.FFlags:gsub('"True"', "true"):gsub('"False"', "false"))
+    	for i,v in s do
+        	setff(i,v)
+    	end
+	end
+end)
+
+local PvpCheckGuiButton = SiliconAddButton(bloxfruitsLeftScroll,"PvpCheckList")
+SiliconTrack(PvpCheckGuiButton.MouseButton1Click:Connect(function()
+	local existingGui = playerGui:FindFirstChild("PlayerListGUI")
+	if existingGui then
+		return
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "PlayerListGUI"
+	gui.ResetOnSpawn = false
+	gui.Parent = playerGui
+
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(0, 250, 0, 320)
+	frame.Position = UDim2.new(0, 20, 0.5, -160)
+	frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+	frame.BorderSizePixel = 0
+	frame.Active = true
+	frame.Draggable = true
+	frame.Parent = gui
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(0.9, 0, 0, 40)
+	title.Position = UDim2.new(0.05,0,0,0)
+	title.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+	title.Text = "Player Status"
+	title.TextColor3 = Color3.fromRGB(255, 255, 255)
+	title.TextScaled = true
+	title.TextXAlignment =Enum.TextXAlignment.Left
+	title.FontFace = CUSTOM_FONT or Enum.Font.SourceSansBold
+	title.Parent = frame
+
+	local closeButton = Instance.new("TextButton")
+	closeButton.Size = UDim2.new(0, 25, 0, 25)
+	closeButton.Position = UDim2.new(1, -35, 0, 10)
+	closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+	closeButton.Text = "×"
+	closeButton.TextScaled = true
+	closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	closeButton.FontFace = CUSTOM_FONT or Enum.Font.SourceSansBold
+	closeButton.Parent = frame
+
+	SiliconTrack(closeButton.MouseButton1Click:Connect(function()
+		gui:Destroy()
+	end))
+
+	local scrollingFrame = Instance.new("ScrollingFrame")
+	scrollingFrame.Size = UDim2.new(1, -10, 1, -50)
+	scrollingFrame.Position = UDim2.new(0, 5, 0, 45)
+	scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scrollingFrame.ScrollBarThickness = 6
+	scrollingFrame.BackgroundTransparency = 1
+	scrollingFrame.Parent = frame
+
+	local UIListLayout = Instance.new("UIListLayout")
+	UIListLayout.Padding = UDim.new(0, 5)
+	UIListLayout.Parent = scrollingFrame
+
+	function isInSafeZone(plr)
+		if not plr.Character or not plr.Character:FindFirstChild("HumanoidRootPart") then
+			return false
+		end
+		local root = plr.Character.HumanoidRootPart
+		local safeZones = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("SafeZones")
+		if not safeZones then return false end
+
+		for _, zone in ipairs(safeZones:GetChildren()) do
+			local mesh = zone:FindFirstChild("Mesh")
+			if not mesh then continue end
+			local distance = (root.Position - zone.Position).Magnitude
+			if distance <= (zone.Size.X * mesh.Scale.X) / 2 then 
+				return true
+			end
+		end
+		return false
+	end
+
+	function updatePvpList()
+		for _, child in pairs(scrollingFrame:GetChildren()) do
+			if child:IsA("TextButton") then
+				child:Destroy()
+			end
+		end
+
+		for _, plr in pairs(game.Players:GetPlayers()) do
+			local item = Instance.new("TextButton")
+			item.Size = UDim2.new(1, -10, 0, 30)
+			item.TextScaled = true
+			item.FontFace = CUSTOM_FONT or Enum.Font.SourceSansBold
+			item.TextColor3 = Color3.fromRGB(255, 255, 255)
+			item.Parent = scrollingFrame
+
+			local pvpAttr = plr:GetAttribute("PvpDisabled")
+			local safe = isInSafeZone(plr)
+			local safeText = safe and "[SAFE]" or "[OUTSIDE]"
+			local pvpText = (pvpAttr == nil or pvpAttr == false) and "[ON]" or "[OFF]"
+
+			item.Text = plr.Name .. " " .. safeText .. " " .. pvpText
+
+			if pvpAttr == true then
+				item.BackgroundColor3 = Color3.fromRGB(160, 40, 40)
+			elseif not safe then
+				item.BackgroundColor3 = Color3.fromRGB(40, 160, 40)
+			else
+				item.BackgroundColor3 = Color3.fromRGB(40, 40, 160)
+			end
+		end
+
+		scrollingFrame.CanvasSize = UDim2.new(0, 0, 0, UIListLayout.AbsoluteContentSize.Y + 10)
+	end
+
+	local _pvpNext = 0
+	SiliconTrack(RunService.Heartbeat:Connect(function()
+		local _n = os.clock()
+		if _n < _pvpNext then return end
+		_pvpNext = _n + 0.1
+		updatePvpList()
+	end))
+
+	updatePvpList()
+end))
+
+local changeTeamButton =SiliconAddButton(bloxfruitsLeftScroll,"Change Team")
+SiliconTrack(changeTeamButton.MouseButton1Click:Connect(function()
+	if player.Team.Name == "Pirates" then
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetTeam", "Marines")
+	else
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetTeam", "Pirates")
+	end
+end))
+
+local lavaConnection = {}
+local ghostShipConnection = nil
+
+local function CheckAndDestroyLava(v)
+	if not v then return end
+	local name = v.Name
+	if name == "Lava" then
+		pcall(function() v:Destroy() end)
+	elseif name == "LavaParts" then
+		local parent = v.Parent
+		if parent then
+			local pName = parent.Name
+			if (pName == "CircleIsland" or pName == "GhostShipInterior") then
+				local grandParent = parent.Parent
+				if grandParent and grandParent.Name == "Map" then
+					pcall(function() v:Destroy() end)
+				end
+			end
+		end
+	end
+end
+
+local function StartRemoveLava()
+	pcall(function()
+		for _, v in pairs(workspace:GetDescendants()) do
+			CheckAndDestroyLava(v)
+		end
+		for _, v in pairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
+			CheckAndDestroyLava(v)
+		end
+	end)
+end
+
+local function StopRemoveLava()
+	for _, co in pairs(lavaConnection) do
+		pcall(function() co:Disconnect() end)
+	end
+	lavaConnection = {}
+end
+
+local function DoRemoveFog()
+	pcall(function()
+		local lightingService = game:GetService("Lighting")
+		if lightingService:FindFirstChild("LightingLayers") then lightingService.LightingLayers:Destroy() end
+		if lightingService:FindFirstChild("Sky") then lightingService.Sky:Destroy() end
+		lightingService.FogEnd = 9000000000
+	end)
+end
+
+local function RemoveGhostShipParts()
+	local map = workspace:FindFirstChild("Map")
+	if not map then return end
+	local interior = map:FindFirstChild("GhostShipInterior")
+	if not interior then return end
+	for _, v in pairs(interior:GetChildren()) do
+		if v.Name ~= "Teleport" and v.Name ~= "TeleportSpawn" then
+			pcall(function() v:Destroy() end)
+		end
+	end
+end
+
+local function StartRemoveGhostShip()
+	RemoveGhostShipParts()
+	if not ghostShipConnection then
+		local map = workspace:FindFirstChild("Map")
+		if map then
+			ghostShipConnection = SiliconTrack(map.ChildAdded:Connect(function(child)
+				if child.Name == "GhostShipInterior" then
+					task.wait(0.1)
+					RemoveGhostShipParts()
+				end
+			end))
+		end
+	end
+end
+
+local function StopRemoveGhostShip()
+	if ghostShipConnection then
+		ghostShipConnection:Disconnect()
+		ghostShipConnection = nil
+	end
+end
+
+function removeLava()
+	StartRemoveLava()
+	for _, areaName in ipairs({"CircleIsland", "GhostShipInterior"}) do
+		local area = workspace:WaitForChild("Map"):FindFirstChild(areaName)
+		if area then
+			for _, obj in ipairs(area:GetDescendants()) do
+				if obj.Name == "LavaParts" then
+					obj:Destroy()
+					showNotification("Lava Removed!", "マグマを削除しました", Color3.fromRGB(255, 255, 255))
+				end
+			end
+			lavaConnection[areaName] = SiliconTrack(area.ChildAdded:Connect(function(obj)
+				if obj.Name == "LavaParts" then
+					obj:Destroy()
+					showNotification("Lava Removed!", "マグマを自動削除しました", Color3.fromRGB(255, 255, 255))
+				end
+			end))
+		end
+	end
+
+	DoRemoveFog()
+	showNotification("Fog Removed!", "霧を削除しました", Color3.fromRGB(255, 255, 255))
+
+	StartRemoveGhostShip()
+	showNotification("Ghost Ship Removed!", "ゴーストシップを削除しました", Color3.fromRGB(255, 255, 255))
+end
+
+local removeLavaSwitch = SiliconAddToggle(bloxfruitsRightScroll, "Remove Lava", Config.RemoveLava, function(state)
+	Config.RemoveLava = state
+	SaveConfig()
+	if Config.RemoveLava then
+		removeLava()
+	else
+		StopRemoveLava()
+		StopRemoveGhostShip()
+
+		showNotification("Lava Removal OFF", "マグマ自動削除を無効化しました", Color3.fromRGB(255, 255, 255))
+	end
+end)
+
+tpYOffsetInput = SiliconAddInput(bloxfruitsRightScroll,"TP Y Offset",tostring(Config.TpYOffset),function(value)
+	local num = tonumber(value)
+	if num then
+		Config.TpYOffset = num
+		SaveConfig()
+	end
+end)
+
+local autoBusoSwitch = SiliconAddToggle(bloxfruitsRightScroll,"Auto Buso",Config.AutoBuso,function(state)
+	Config.AutoBuso = state
+	SaveConfig()
+end)
+
+task.spawn(function()
+	while task.wait(1) do
+		if Config.AutoBuso then
+			if player.Character and player.Character:FindFirstChild("HumanoidRootPart") and player.Character:FindFirstChildOfClass("Humanoid") then
+				if not player.Character:FindFirstChild("HasBuso") then
+					game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Buso")
+				end
+			end
+		end
+	end
+end)
+
+local walkWaterSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Walk Water",Config.WalkWater,function(state)
+	Config.WalkWater = state
+	SaveConfig()
+	pcall(function()
+		if Config.WalkWater then
+			(game:GetService("Workspace")).Map["WaterBase-Plane"].Size = Vector3.new(1000, 112, 1000)
+		else
+			(game:GetService("Workspace")).Map["WaterBase-Plane"].Size = Vector3.new(1000, 80, 1000)
+		end
+	end)
+end)
+
+local _M = {}
+_M.ShopUI = {}
+_M.AimUI = {}
+
+function CheckPlayerAlly(other)
+  if tostring(other.Team) == "Marines" and other.Team == player.Team then
+    return false
+  elseif other:HasTag("Ally" .. player.Name) or player:HasTag("Ally" .. other.Name) then
+    return false
+  end
+  
+  return true
+end
+
+_G.SiliconFastAttackExclude = {
+	["abcddfgfdg"] = true,
+	["mknhghv"] = true,
+	["dt106101zz"] = true,
+}
+function _G.SiliconIsFastAttackExcluded(model)
+	if not model then return false end
+	if _G.SiliconFastAttackExclude[model.Name] then return true end
+	local plr = Players:GetPlayerFromCharacter(model)
+	if plr and _G.SiliconFastAttackExclude[plr.Name] then return true end
+	return false
+end
+
+local aimbotTarget = nil
+
+function getAimbotTarget()
+	local char = player.Character
+	if not char or not char:FindFirstChild("HumanoidRootPart") then 
+		aimbotTarget = nil
+		return 
+	end
+
+	local myPos = char.HumanoidRootPart.Position
+	local nearestDist = math.huge
+	local nearestTarget = nil
+
+	local MobFolders = {
+		workspace.Characters,
+    	workspace.Enemies
+    }
+
+    for _, Mobs in ipairs(MobFolders) do
+		if Mobs.Name == "Enemies" and (not Config.FastAttackMob or nearestTarget) then continue end
+        if Mobs then
+        	for _, Mob in ipairs(Mobs:GetChildren()) do
+				if Mob == char or not Mob:FindFirstChild("HumanoidRootPart") then continue end
+        	    local plr = game.Players:GetPlayerFromCharacter(Mob)
+				if Config.TeamCheckAimbot and plr then
+					if not CheckPlayerAlly(plr) then continue end
+				end
+				if _G.SiliconIsFastAttackExcluded(Mob) then continue end
+				local dist = (Mob.HumanoidRootPart.Position - myPos).Magnitude
+					if dist < nearestDist and dist < Config.MaxAimbotRange then
+					nearestDist = dist
+					nearestTarget = Mob
+				end
+        	end
+        end
+    end
+
+	if nearestTarget then return nearestTarget
+	else return nil end
+end
+
+task.spawn(function()
+	while task.wait(0.1) do
+		aimbotTarget = getAimbotTarget()
+	end
+end)
+
+local unbreakableConnection = nil
+unbreakableSwitch = SiliconAddToggle(bloxfruitsRightScroll, "Unbreakable", Config.Unbreakable, function(state)
+	Config.Unbreakable = state
+	SaveConfig()
+	if state then
+		unbreakableConnection = SiliconTrack(player.CharacterAdded:Connect(function(character)
+			character:SetAttribute("UnbreakableAll", true)
+		end))
+		if player.Character then
+			player.Character:SetAttribute("UnbreakableAll", true)
+		end
+	else 
+		if unbreakableConnection then
+			unbreakableConnection:Disconnect()
+			unbreakableConnection = nil
+		end
+		if player.Character then
+			player.Character:SetAttribute("UnbreakableAll", false)
+		end
+	end
+end)
+
+local noStunSwitch = SiliconAddToggle(bloxfruitsRightScroll, "No Stun", Config.NoStun, function(state)
+	Config.NoStun = state
+	SaveConfig()
+end)
+
+task.spawn(function()
+	while task.wait() do
+		if Config.NoStun then
+			pcall(function()
+				local stun = player.Character and player.Character:FindFirstChild("Stun") or nil
+				if stun then
+					stun.Value = 0
+				end
+			end)
+		end
+	end
+end)
+
+function ApplySuperDash(char)
+	char:SetAttribute("DashLengthAir", Config.SuperDash and Config.DashDistance or 1)
+	char:SetAttribute("DashLengthGround", Config.SuperDash and Config.DashDistance or 1)
+end
+
+dashDistanceInput = SiliconAddInput(bloxfruitsRightScroll,"Dash Distance",tostring(Config.DashDistance),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.DashDistance = num
+		SaveConfig()
+		local char = player.Character or player.CharacterAdded:Wait()
+		ApplySuperDash(char)
+	end
+end)
+
+superDashSwitch = SiliconAddToggle(bloxfruitsRightScroll, "Super Dash", Config.SuperDash, function(state)
+	Config.SuperDash = state
+	local char = player.Character or player.CharacterAdded:Wait()
+	ApplySuperDash(char)
+	SaveConfig()
+end)
+
+SiliconTrack(player.CharacterAdded:Connect(function(char) ApplySuperDash(char) end))
+
+local attackRange = 380
+local M1Fruit = nil
+local Guitar = nil
+
+if bloxFruitsMode then
+    local flagFruit = false
+    local flagGuitar = false
+
+    task.spawn(function()
+        while task.wait(1) do
+            local char = player.Character
+            if not char then continue end
+
+            flagFruit = false
+            flagGuitar = false
+            for _, item in ipairs(char:GetChildren()) do
+                if item:IsA("Tool") then
+                    local isChop = string.find(string.lower(item.Name), "chop") ~= nil
+                    if (item:GetAttribute('WeaponType') == 'Demon Fruit' or item.ToolTip == "Blox Fruit") and item:FindFirstChild("LeftClickRemote") and not isChop then
+                        M1Fruit = item
+                        flagFruit = true
+                    elseif item:GetAttribute('WeaponType') == 'Gun' and item.Name == "Skull Guitar" then
+                        Guitar = item
+                        flagGuitar = true
+                    end
+                end
+            end
+
+            for _, item in ipairs(player.Backpack:GetChildren()) do
+                if item:IsA("Tool") then
+                    local isChop = string.find(string.lower(item.Name), "chop") ~= nil
+                    if (item:GetAttribute('WeaponType') == 'Demon Fruit' or item.ToolTip == "Blox Fruit") and item:FindFirstChild("LeftClickRemote") and not isChop then
+                        M1Fruit = item
+                        flagFruit = true
+                    elseif item:GetAttribute('WeaponType') == 'Gun' and item.Name == "Skull Guitar" then
+                        Guitar = item
+                        flagGuitar = true
+                    end
+                end
+            end
+            if not flagFruit then M1Fruit = nil end
+            if not flagGuitar then Guitar = nil end
+        end
+    end)
+end
+
+do
+    local Net = game.ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net")
+    local RegisterHit = Net:WaitForChild("RE/RegisterHit")
+    local RegisterAttack = Net:WaitForChild("RE/RegisterAttack")
+    local function findShootRemote()
+        local Modules = game.ReplicatedStorage:FindFirstChild("Modules")
+        local NetFolder = Modules and Modules:FindFirstChild("Net")
+        if NetFolder then
+            local exact = NetFolder:FindFirstChild("RE/ShootGunEvent")
+            if exact and exact:IsA("RemoteEvent") then return exact end
+            for _, child in ipairs(NetFolder:GetChildren()) do
+                if child:IsA("RemoteEvent") and child.Name:find("ShootGun", 1, true) then
+                    return child
+                end
+            end
+        end
+        return nil
+    end
+    local ShootGunEvent = Net:FindFirstChild("RE/ShootGunEvent") or findShootRemote() or Net:WaitForChild("RE/ShootGunEvent", 5)
+    local ShootFunction
+    if _G.Executor and (not _G.Executor:lower():find("xeno") and not _G.Executor:lower():find("solara")) then
+        pcall(function()
+            ShootFunction = getupvalue(require(game:GetService("ReplicatedStorage").Controllers.CombatController).Attack, 9)
+        end)
+    end
+    local GunValidator = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Validator2")
+    local Folders = {
+        game.ReplicatedStorage.Util,
+        game.ReplicatedStorage.Common,
+        game.ReplicatedStorage.Remotes,
+        game.ReplicatedStorage.Assets,
+        game.ReplicatedStorage.FX,
+    }
+    local remoteId = nil
+    local remoteEvent = nil
+
+    for _, Remotes in ipairs(Folders) do
+        for _, remote in ipairs(Remotes:GetChildren()) do
+            if remote:IsA('RemoteEvent') and remote:GetAttribute('Id') then
+                remoteId = remote:GetAttribute('Id')
+               	remoteEvent = remote
+            end
+        end
+
+        SiliconTrack(Remotes.ChildAdded:Connect(function(add)
+            if add:IsA('RemoteEvent') and add:GetAttribute('Id') then
+                remoteId = add:GetAttribute('Id')
+                remoteEvent = add
+            end
+        end))
+    end
+
+    local CombatFlags = nil
+    local HitFunction = nil
+    local CurrentLogic = 1
+    local M1Combo = 0
+    local ComboDebounce = 0
+    local lastScanTime = 0
+    local cachedBladeHits = nil
+    local cachedHead = nil
+    local failCount = 0
+
+    local function refreshCombatRemotes()
+        local Modules = game.ReplicatedStorage:FindFirstChild("Modules")
+        local NetModule = Modules and Modules:FindFirstChild("Net")
+        if NetModule then
+            if not RegisterHit or RegisterHit.Parent == nil then
+                RegisterHit = NetModule:FindFirstChild("RE/RegisterHit")
+                if not RegisterHit then
+                    for _, child in ipairs(NetModule:GetChildren()) do
+                        if child:IsA("RemoteEvent") and child.Name:find("RegisterHit", 1, true) then
+                            RegisterHit = child
+                            break
+                        end
+                    end
+                end
+            end
+            if not RegisterAttack or RegisterAttack.Parent == nil then
+                RegisterAttack = NetModule:FindFirstChild("RE/RegisterAttack")
+                if not RegisterAttack then
+                    for _, child in ipairs(NetModule:GetChildren()) do
+                        if child:IsA("RemoteEvent") and child.Name:find("RegisterAttack", 1, true) then
+                            RegisterAttack = child
+                            break
+                        end
+                    end
+                end
+            end
+            if not ShootGunEvent or ShootGunEvent.Parent == nil then
+                ShootGunEvent = findShootRemote()
+            end
+        end
+        if not GunValidator or GunValidator.Parent == nil then
+            local Remotes = game.ReplicatedStorage:FindFirstChild("Remotes")
+            local gv = Remotes and Remotes:FindFirstChild("Validator2")
+            if gv then GunValidator = gv end
+        end
+    end
+
+    local function isRemoteValid(remote)
+        return remote and remote.Parent and remote:IsDescendantOf(game)
+    end
+
+    task.spawn(function()
+        while task.wait(3) do
+            pcall(refreshCombatRemotes)
+            if not HitFunction or not ShootFunction then
+                pcall(function()
+                    local Modules = game.ReplicatedStorage:FindFirstChild("Modules")
+                    if Modules then
+                        CombatFlags = require(Modules.Flags).COMBAT_REMOTE_THREAD
+                        local LocalScript = player:FindFirstChild("PlayerScripts") and player.PlayerScripts:FindFirstChildOfClass("LocalScript")
+                        if LocalScript and getsenv then
+                            HitFunction = getsenv(LocalScript)._G.SendHitsToServer
+                        end
+                        if _G.Executor and (not _G.Executor:lower():find("xeno") and not _G.Executor:lower():find("solara")) then
+                            ShootFunction = getupvalue(require(game.ReplicatedStorage.Controllers.CombatController).Attack, 9)
+                        end
+                    end
+                end)
+            end
+        end
+    end)
+
+	local V_Idx = { v26 = 12, v22 = 13, v25 = 14, v21 = 15, v23 = 16, v24 = 17, v27 = 18 }
+	local getupval = debug.getupvalue or getupvalue
+	local setupval = debug.setupvalue or setupvalue
+	local getupvals = debug.getupvalues or getupvalues
+
+	local function initDragonGun()
+		local ok, combatController = pcall(require, game.ReplicatedStorage:WaitForChild("Controllers"):WaitForChild("CombatController"))
+		if ok and type(combatController) == "table" and type(combatController.Attack) == "function" and getupval then
+			local okFunction, shootFunction = pcall(getupval, combatController.Attack, 9)
+			if okFunction then ShootFunction = shootFunction end
+		end
+	end
+
+    function GetValidator2()
+		if not ShootFunction then initDragonGun() end
+		if not ShootFunction or not getupval or not setupval then return 0, 0 end
+
+        if getupvals then
+            local ok, upvals = pcall(getupvals, ShootFunction)
+			if not ok or type(upvals) ~= "table" then
+				ShootFunction = nil
+				return 0, 0
+			end
+			if upvals[V_Idx.v21] ~= 727595 then
+				local found = false
+                for i, v in pairs(upvals) do
+                    if v == 727595 then
+                        local offset = i - 15
+                        V_Idx.v21 = i
+                        V_Idx.v22 = 13 + offset
+                        V_Idx.v23 = 16 + offset
+                        V_Idx.v24 = 17 + offset
+                        V_Idx.v25 = 14 + offset
+                        V_Idx.v26 = 12 + offset
+                        V_Idx.v27 = 18 + offset
+						found = true
+                        break
+                    end
+                end
+				if not found then
+					ShootFunction = nil
+					return 0, 0
+				end
+            end
+        end
+
+		local okValues, v1, v2, v3, v4, v5, v6, v7 = pcall(function()
+			return getupval(ShootFunction, V_Idx.v21), getupval(ShootFunction, V_Idx.v22),
+				getupval(ShootFunction, V_Idx.v23), getupval(ShootFunction, V_Idx.v24),
+				getupval(ShootFunction, V_Idx.v25), getupval(ShootFunction, V_Idx.v26),
+				getupval(ShootFunction, V_Idx.v27)
+		end)
+
+		if not okValues or type(v1) ~= "number" or type(v2) ~= "number" or type(v3) ~= "number"
+			or type(v4) ~= "number" or type(v5) ~= "number" or type(v6) ~= "number" or type(v7) ~= "number"
+			or v3 == 0 or v4 == 0 then
+			ShootFunction = nil
+			return 0, 0
+		end
+
+        local v8 = v6 * v2
+        local v9 = (v5 * v2 + v6 * v1) % v3
+        v9 = (v9 * v3 + v8) % v4
+        v5 = math.floor(v9 / v3)
+        v6 = v9 - v5 * v3
+        v7 = v7 + 1
+
+		local okSetup = pcall(function()
+			setupval(ShootFunction, V_Idx.v25, v5)
+			setupval(ShootFunction, V_Idx.v26, v6)
+			setupval(ShootFunction, V_Idx.v27, v7)
+		end)
+		if not okSetup then
+			ShootFunction = nil
+			return 0, 0
+		end
+
+        return math.floor(v9 / v4 * 16777215), v7
+    end
+
+    local function GetDragonGunTarget()
+        local char = player.Character
+        local root = char and char:FindFirstChild('HumanoidRootPart')
+        if not root then return nil end
+
+        if aimbotTarget and (Config.FastAttackMob or Config.FastAttackPlayer) then
+            local aRoot = aimbotTarget:FindFirstChild("HumanoidRootPart")
+            local aHum = aimbotTarget:FindFirstChildOfClass("Humanoid")
+            if aRoot and aHum and aHum.Health > 0 then
+                return aRoot
+            end
+        end
+
+        local includeMobs = Config.FastAttackMob
+        local includePlayers = Config.FastAttackPlayer
+
+        local closest, minDist = nil, math.huge
+        local myPos = root.Position
+
+        if includeMobs then
+            local folder = workspace:FindFirstChild("Enemies")
+            if folder then
+                for _, mob in ipairs(folder:GetChildren()) do
+                    local mRoot = mob:FindFirstChild("HumanoidRootPart")
+                    local mHum = mob:FindFirstChildOfClass("Humanoid")
+                    if mRoot and mHum and mHum.Health > 0 then
+                        local d = (mRoot.Position - myPos).Magnitude
+                        if d < minDist then minDist = d; closest = mRoot end
+                    end
+                end
+            end
+        end
+
+        if includePlayers then
+            local folder = workspace:FindFirstChild("Characters")
+            if folder then
+                for _, mob in ipairs(folder:GetChildren()) do
+                    if mob ~= char and not _G.SiliconIsFastAttackExcluded(mob) then
+                        local mRoot = mob:FindFirstChild("HumanoidRootPart")
+                        local mHum = mob:FindFirstChildOfClass("Humanoid")
+                        if mRoot and mHum and mHum.Health > 0 then
+                            local d = (mRoot.Position - myPos).Magnitude
+                            if d < minDist then minDist = d; closest = mRoot end
+                        end
+                    end
+                end
+            end
+        end
+
+        return closest
+    end
+
+    task.spawn(function()
+        while true do
+            task.wait(math.max(0.01, Config.FastAttackDelay))
+
+if not (Config.FastAttackPlayer or Config.FastAttackMob or Config.GuitarAura) then
+                continue
+            end
+
+            local Character = player.Character
+            local hrp = Character and Character:FindFirstChild('HumanoidRootPart')
+            if not Character or not hrp then continue end
+
+            local Humanoid = Character:FindFirstChild('Humanoid')
+            if not Humanoid or Humanoid.Health <= 0 then continue end
+            pcall(refreshCombatRemotes)
+
+            if Config.SuperRange and hrp:FindFirstChild("Buddha") then
+             	attackRange = Config.BuddhaRange
+            else
+                attackRange = Config.NormalRange
+            end
+
+            local now = tick()
+            local scanInterval = math.max(0.02, Config.FastAttackDelay * 0.5)
+            if not cachedBladeHits or (now - lastScanTime) >= scanInterval then
+                local BladeHits = {}
+local includeMobs = Config.FastAttackMob
+local includePlayers = Config.FastAttackPlayer
+                local hrpPos = hrp.Position
+                local distSqr = attackRange * attackRange
+
+                if includeMobs then
+                    local Mobs = workspace:FindFirstChild("Enemies")
+                    if Mobs then
+                        for _, Mob in ipairs(Mobs:GetChildren()) do
+                            local MobRoot = Mob:FindFirstChild('HumanoidRootPart')
+                            local MobHumanoid = Mob:FindFirstChild('Humanoid')
+                            if MobRoot and MobHumanoid and MobHumanoid.Health > -5 then
+                                local diff = MobRoot.Position - hrpPos
+                                if (diff.X * diff.X + diff.Y * diff.Y + diff.Z * diff.Z) <= distSqr then
+                                    BladeHits[#BladeHits + 1] = {Mob, MobRoot}
+                                end
+                            end
+                        end
+                    end
+                end
+
+                if includePlayers then
+                    local Chars = workspace:FindFirstChild("Characters")
+                    if Chars then
+                        for _, Mob in ipairs(Chars:GetChildren()) do
+                            local MobRoot = Mob:FindFirstChild('HumanoidRootPart')
+                            local MobHumanoid = Mob:FindFirstChild('Humanoid')
+                            if Mob ~= Character and MobRoot and MobHumanoid and MobHumanoid.Health > 0 and not _G.SiliconIsFastAttackExcluded(Mob) then
+                                local diff = MobRoot.Position - hrpPos
+                                if (diff.X * diff.X + diff.Y * diff.Y + diff.Z * diff.Z) <= distSqr then
+                                    BladeHits[#BladeHits + 1] = {Mob, MobRoot}
+                                end
+                            end
+                        end
+                    end
+                end
+
+                lastScanTime = now
+                cachedBladeHits = BladeHits
+                cachedHead = nil
+                if #BladeHits > 0 then
+                    cachedHead = BladeHits[1][1]:FindFirstChild('Head') or BladeHits[1][1]:FindFirstChild('HumanoidRootPart')
+                end
+            end
+
+            local BladeHits = cachedBladeHits or {}
+            local _Head = cachedHead
+
+            local Combo = (tick() - ComboDebounce) <= 0.35 and M1Combo or 0
+            Combo = Combo >= 3 and 1 or Combo + 1
+            ComboDebounce = tick()
+            M1Combo = Combo
+
+            local Tool = Character:FindFirstChildOfClass('Tool')
+            local weaponType = Tool and Tool:GetAttribute('WeaponType')
+
+            if #BladeHits > 0 and _Head and (Config.FastAttackPlayer or Config.FastAttackMob)
+                and weaponType and (weaponType == 'Melee' or weaponType == 'Sword'
+                or (weaponType == 'Demon Fruit' and (Tool.Name == "Light-Light" or Tool.Name == "Ice-Ice"))) then
+
+                if isRemoteValid(RegisterAttack) and isRemoteValid(RegisterHit) then
+                    local fired = pcall(function()
+                    if CurrentLogic == 1 then
+                        RegisterAttack:FireServer()
+                        RegisterAttack:FireServer(Config.FastAttackDelay or 0)
+                        RegisterHit:FireServer(_Head, BladeHits, {})
+                    elseif CurrentLogic == 2 then
+                        RegisterAttack:FireServer(0)
+                        RegisterHit:FireServer(_Head, BladeHits, {})
+                    elseif CurrentLogic == 3 then
+                        RegisterAttack:FireServer()
+                        if CombatFlags and HitFunction then
+                            HitFunction(_Head, BladeHits)
+                        else
+                            RegisterHit:FireServer(_Head, BladeHits)
+                        end
+                    elseif CurrentLogic == 4 then
+                        RegisterAttack:FireServer()
+                        RegisterHit:FireServer(_Head, BladeHits, {})
+                        task.delay(0.001, function()
+                            pcall(function()
+                                if Config.FastAttackPlayer or Config.FastAttackMob then
+                                    RegisterHit:FireServer(_Head, BladeHits, {})
+                                end
+                            end)
+                        end)
+                    elseif CurrentLogic == 5 then
+                        RegisterAttack:FireServer(-math.huge)
+                        RegisterHit:FireServer(_Head, BladeHits)
+                    else
+                        RegisterAttack:FireServer(0)
+                        RegisterHit:FireServer(_Head, BladeHits, {})
+                    end
+
+                    if Config.BypassFastAttack and remoteId and remoteEvent then
+                        require(game.ReplicatedStorage.Modules.Net):RemoteEvent('RegisterHit', true)
+                        cloneref(remoteEvent):FireServer(string.gsub('RE/RegisterHit', '.', function(p31)
+                            return string.char(bit32.bxor(string.byte(p31), math.floor(workspace:GetServerTimeNow() / 10 % 10) + 1))
+                        end), bit32.bxor(remoteId + 909090, game.ReplicatedStorage.Modules.Net.seed:InvokeServer() * 2), _Head, BladeHits)
+                    end
+                    end)
+
+                        if fired then
+                            failCount = 0
+                        else
+                            failCount = failCount + 1
+                            if failCount >= 5 then
+                                failCount = 0
+                                pcall(refreshCombatRemotes)
+                            end
+                        end
+                    end
+
+                if Combo >= 3 then
+                    task.wait(0.05)
+                end
+
+            elseif #BladeHits > 0 and weaponType == 'Demon Fruit' and Tool:FindFirstChild("LeftClickRemote")
+and (Config.FastAttackPlayer or Config.FastAttackMob) then
+                local attackCount = 1
+                for i, data in ipairs(BladeHits) do
+                    if i > 4 then break end
+                    local targetModel = data[1]
+                    local rootPart = targetModel:FindFirstChild("HumanoidRootPart")
+                    if rootPart then
+                        local direction = (rootPart.Position - Character:GetPivot().Position).Unit
+                        Tool.LeftClickRemote:FireServer(direction, attackCount)
+                        attackCount = attackCount + 1
+                    end
+                end
+
+                if Combo >= 3 then
+                    task.wait(0.05)
+                end
+            end
+
+            CurrentLogic = (CurrentLogic % 6) + 1
+
+            task.spawn(function()
+                if aimbotTarget and Guitar and Config.GuitarAura and (Config.FastAttackMob or Config.FastAttackPlayer) then
+                    if aimbotTarget and aimbotTarget:FindFirstChild("HumanoidRootPart") then
+                        pcall(function()
+                            Guitar:SetAttribute("LocalTotalShots", (Guitar:GetAttribute("LocalTotalShots") or 0) + 1)
+                            local valCode, valCount = GetValidator2()
+                            if valCode ~= 0 then
+                                GunValidator:FireServer(valCode, valCount)
+                            end
+                            Guitar.RemoteEvent:FireServer("TAP", aimbotTarget.HumanoidRootPart.Position)
+                        end)
+                    end
+                end
+            end)
+        end
+    end)
+
+    task.spawn(function()
+        while true do
+            task.wait(0)
+
+            if not Config.GuitarAura or not (Config.FastAttackMob or Config.FastAttackPlayer) then continue end
+
+            pcall(refreshCombatRemotes)
+
+            local shootRemote = ShootGunEvent
+            if not shootRemote or shootRemote.Parent == nil then continue end
+
+            local Character = player.Character
+            local Humanoid = Character and Character:FindFirstChild('Humanoid')
+            if not Character or not Humanoid or Humanoid.Health <= 0 then continue end
+
+            local gunTool = nil
+            for _, t in ipairs(Character:GetChildren()) do
+                if t:IsA('Tool') and t.Name ~= "Skull Guitar"
+                    and (t:GetAttribute('WeaponType') == 'Gun' or t.ToolTip == "Gun") then
+                    gunTool = t
+                    break
+                end
+            end
+            if not gunTool then continue end
+
+            local targetPart = GetDragonGunTarget()
+            if not targetPart then continue end
+
+			local fired = pcall(function()
+				local valCode, valCount = GetValidator2()
+				if valCode ~= 0 and isRemoteValid(GunValidator) then
+					GunValidator:FireServer(valCode, valCount)
+				end
+
+				gunTool:SetAttribute("LocalOverheat", 0)
+				gunTool:SetAttribute("LocalTotalShots", (gunTool:GetAttribute("LocalTotalShots") or 0) + 1)
+				shootRemote:FireServer(targetPart.Position, { targetPart })
+			end)
+			if not fired then
+				ShootFunction = nil
+				refreshCombatRemotes()
+			end
+        end
+    end)
+end
+local fastAttackMobSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Fast Attack Mob", Config.FastAttackMob,function(state)
+	Config.FastAttackMob = state
+	SaveConfig()
+end)
+
+local fastAttackPlayerSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Fast Attack Player", Config.FastAttackPlayer,function(state)
+	Config.FastAttackPlayer = state
+	SaveConfig()
+end)
+
+if _G.SiliconFruitM1Ctl and _G.SiliconFruitM1Ctl.stop then
+	pcall(_G.SiliconFruitM1Ctl.stop)
+end
+_G.SiliconFruitM1Ctl = { token = 0, thread = nil }
+
+function _G.SiliconFruitM1Ctl.start()
+	_G.SiliconFruitM1Ctl.stop()
+	_G.SiliconFruitM1Ctl.token += 1
+	local token = _G.SiliconFruitM1Ctl.token
+
+	local DownVec = Vector3.new(0, -1, 0)
+	local function isShadow(name)
+		local lower = string.lower(name)
+		return string.find(lower, "shadow") ~= nil
+			or string.find(name, "'s Shadow") ~= nil
+			or string.find(name, "\u{2019}s Shadow") ~= nil
+	end
+
+	local thread
+	thread = task.spawn(function()
+		while _G.SiliconFruitM1Ctl.token == token do
+			task.wait(math.max(0.1, tonumber(Config.FruitM1AttackSpeed) or 0.1))
+
+			if _G.SiliconFruitM1Ctl.token ~= token then break end
+
+			if not Config.FruitM1Aura then continue end
+			if not Config.FastAttackPlayer and not Config.FastAttackMob then continue end
+
+			local Character = player.Character
+			local hrp = Character and Character:FindFirstChild('HumanoidRootPart')
+			if not Character or not hrp then continue end
+
+			local hum = Character:FindFirstChildOfClass("Humanoid")
+			if not hum or hum.Health <= 0 then continue end
+
+			if not M1Fruit or type(M1Fruit) ~= "userdata" or not M1Fruit.Parent or not M1Fruit:FindFirstChild("LeftClickRemote") then
+				continue
+			end
+
+			local closestMob = nil
+			local minDistance = Config.AttackRange or Config.NormalRange or 380
+
+			local MobFolders = { workspace.Enemies, workspace.Characters }
+			for _, Mobs in ipairs(MobFolders) do
+				if not Mobs then continue end
+				if Mobs.Name == "Enemies" and not Config.FastAttackMob then continue end
+				if Mobs.Name == "Characters" and not Config.FastAttackPlayer then continue end
+
+				for _, Mob in ipairs(Mobs:GetChildren()) do
+					if Mob == Character or not Mob:IsA("Model") or isShadow(Mob.Name) or Mob.Name == "Blank Buddy" or _G.SiliconIsFastAttackExcluded(Mob) then continue end
+					local mobHrp = Mob:FindFirstChild('HumanoidRootPart')
+					local mobHum = Mob:FindFirstChild('Humanoid')
+					if mobHrp and mobHum and mobHum.Health > (Config.HealthMobThreshold or 0) then
+						local dist = (mobHrp.Position - hrp.Position).Magnitude
+						if dist < minDistance then
+							minDistance = dist
+							closestMob = Mob
+						end
+					end
+				end
+			end
+
+			if closestMob then
+				pcall(function()
+					M1Fruit.LeftClickRemote:FireServer(DownVec, 1, true)
+				end)
+			end
+		end
+		if _G.SiliconFruitM1Ctl.thread == thread then
+			_G.SiliconFruitM1Ctl.thread = nil
+		end
+	end)
+	_G.SiliconFruitM1Ctl.thread = thread
+end
+
+function _G.SiliconFruitM1Ctl.stop()
+	_G.SiliconFruitM1Ctl.token += 1
+	local th = _G.SiliconFruitM1Ctl.thread
+	_G.SiliconFruitM1Ctl.thread = nil
+	if th then
+		pcall(task.cancel, th)
+	end
+end
+
+local fruitM1AuraSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Fruit M1 Aura", Config.FruitM1Aura,function(state)
+	Config.FruitM1Aura = state
+	SaveConfig()
+	if state then
+		_G.SiliconFruitM1Ctl.start()
+	else
+		_G.SiliconFruitM1Ctl.stop()
+	end
+end)
+
+if Config.FruitM1Aura then
+	_G.SiliconFruitM1Ctl.start()
+end
+
+_G.SiliconFruitM1Ctl.speedInput = SiliconAddInput(bloxfruitsRightScroll, "Fruit M1 Attack Speed", tostring(Config.FruitM1AttackSpeed), function(value)
+	local num = tonumber(value)
+	if not num or num < 0.1 then
+		num = 0.1
+		if _G.SiliconFruitM1Ctl.speedInput and _G.SiliconFruitM1Ctl.speedInput.box then
+			_G.SiliconFruitM1Ctl.speedInput.box.Text = "0.1"
+		end
+	end
+	Config.FruitM1AttackSpeed = num
+	SaveConfig()
+end)
+
+local guitarAuraSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Guitar/Dragonstorm aura", Config.GuitarAura,function(state)
+	Config.GuitarAura = state
+	SaveConfig()
+end)
+
+local BypassfastAttackPSwitch =SiliconAddToggle(bloxfruitsRightScroll,"Fast Attack Bypass", Config.BypassFastAttack,function(state)
+	Config.BypassFastAttack = state
+	SaveConfig()
+end)
+
+local superRangeSwitch = SiliconAddToggle(bloxfruitsRightScroll, "Super Range(Buddha Only)", Config.SuperRange, function(state)
+	Config.SuperRange= state
+	SaveConfig()
+end)
+
+normalAttackRangeInput = SiliconAddInput(bloxfruitsRightScroll,"Normal Attack Range",tostring(Config.NormalRange),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.NormalRange = num
+		SaveConfig()
+	end
+end)
+
+buddhaAttackRangeInput = SiliconAddInput(bloxfruitsRightScroll,"Buddha Attack Range",tostring(Config.BuddhaRange),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.BuddhaRange = num
+		SaveConfig()
+	end
+end)
+
+fastAttackDelayInput = SiliconAddInput(bloxfruitsRightScroll,"Fast Attack Delay",tostring(Config.FastAttackDelay),function(value)
+	local num = tonumber(value)
+	if num and num >= 0 then
+		Config.FastAttackDelay = num
+		SaveConfig()
+	end
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)        
+		pcall(function()
+			if Config.AutoV3 then
+				game:GetService("ReplicatedStorage").Remotes.CommE:FireServer("ActivateAbility")
+			end
+		end)
+	end
+end)
+
+local CheckOneShotConn = nil
+function CheckOneShot(char)
+	if CheckOneShotConn then
+		CheckOneShotConn:Disconnect()
+		CheckOneShotConn = nil
+	end
+	local hrp = char:WaitForChild("HumanoidRootPart")
+	CheckOneShotConn = SiliconTrack(hrp:GetPropertyChangedSignal("Position"):Connect(function()
+		if hrp.Position.Y < -100000 and Config.AntiOneShotV1 and not autoKillConn then
+			hrp.CFrame = CFrame.new(hrp.Position.X, 100, hrp.Position.Z)
+			hrp.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+			hrp.AssemblyAngularVelocity = Vector3.new(0, 0, 0)
+		end
+	end))
+end
+
+function EnabledAntiVoid(bool)
+	game.Workspace.FallenPartsDestroyHeight = bool and 0/0 or -15000
+end
+
+SiliconTrack(player.CharacterAdded:Connect(function(char) CheckOneShot(char) end))
+
+local antiOneShotV1Switch = SiliconAddToggle(bloxfruitsRightScroll,"Anti One Shot V1",Config.AntiOneShotV1,function(state)
+	Config.AntiOneShotV1 = state
+	CheckOneShot(player.Character or player.CharacterAdded:Wait())
+	SaveConfig()
+end)
+
+local antiOneShotV2Switch = SiliconAddToggle(bloxfruitsRightScroll,"Anti One Shot V2",Config.AntiOneShotV2,function(state)
+	Config.AntiOneShotV2 = state
+	EnabledAntiVoid(state)
+	SaveConfig()
+end)
+
+local autoV3Switch = SiliconAddToggle(bloxfruitsRightScroll,"Auto V3",Config.AutoV3,function(state)
+	Config.AutoV3 = state
+	SaveConfig()
+end)
+
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		if Config.AutoV4 then
+			local character = game.Players.LocalPlayer.Character
+			if character and character:FindFirstChild("RaceEnergy") and character.RaceEnergy.Value >= 1 and not character.RaceTransformed.Value then
+				if player.Backpack:FindFirstChild("Awakening") then
+					if player.Backpack.Awakening:FindFirstChild("RemoteFunction") then
+						player.Backpack.Awakening.RemoteFunction:InvokeServer(true)
+					end
+				elseif character:FindFirstChild("Awakening") then
+					if character.Awakening:FindFirstChild("RemoteFunction") then
+						character.Awakening.RemoteFunction:InvokeServer(true)
+					end
+				end
+			end
+		end
+	end
+end)
+
+local autoV4Switch = SiliconAddToggle(bloxfruitsRightScroll,"Auto V4",Config.AutoV4,function(state)
+	Config.AutoV4 = state
+	SaveConfig()
+end)
+
+local bringMobsConnection = nil
+local bringMobsCache = setmetatable({}, {__mode = "k"})
+local _RunService = game:GetService("RunService")
+local _Workspace = game:GetService("Workspace")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+
+local function GetBringMobsParts(enemy)
+	local c = bringMobsCache[enemy]
+	if c and c.hum and c.hum.Parent and c.root and c.root.Parent then
+		return c.hum, c.root
+	end
+	local hum = enemy:FindFirstChildOfClass("Humanoid")
+	local root = enemy:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then
+		bringMobsCache[enemy] = nil
+		return nil, nil
+	end
+	bringMobsCache[enemy] = { hum = hum, root = root }
+	return hum, root
+end
+
+local lastExecution = 0
+local UPDATE_INTERVAL = 0.05
+
+local function StartBringMobs()
+	if bringMobsConnection then return end
+
+	bringMobsConnection = SiliconTrack(_RunService.Heartbeat:Connect(function()
+		if not _G.G_BringMobs then return end
+
+		local now = os.clock()
+		if now - lastExecution < UPDATE_INTERVAL then return end
+		lastExecution = now
+
+		pcall(function()
+			local char = LocalPlayer.Character
+			if not char then return end
+
+			local hrp = char:FindFirstChild("HumanoidRootPart")
+			local hum = char:FindFirstChild("Humanoid")
+			if not hrp or not hum or hum.Health <= 0 then return end
+
+			if sethiddenproperty then
+				sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+			end
+
+			local targetPos = hrp.Position
+			local targetCF = CFrame.new(targetPos.X, targetPos.Y - 18, targetPos.Z)
+			local enemies = _Workspace:FindFirstChild("Enemies")
+			if not enemies then return end
+
+			local enemyList = enemies:GetChildren()
+			for i = 1, #enemyList do
+				local enemy = enemyList[i]
+				if enemy:IsA("Model") then
+					local enemyHum, enemyRoot = GetBringMobsParts(enemy)
+					if enemyHum and enemyRoot and enemyHum.Health > 0 then
+						local offset = enemyRoot.Position - targetPos
+						local distSq = offset.X*offset.X + offset.Y*offset.Y + offset.Z*offset.Z
+
+						if distSq <= 9000000 then
+							if not enemyRoot:FindFirstChild("BodyVelocity") then
+								local bv = Instance.new("BodyVelocity")
+								bv.Name = "BodyVelocity"
+								bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+								bv.Velocity = Vector3.zero
+								bv.Parent = enemyRoot
+							end
+
+							if distSq > 324 then
+								local isOwner = true
+								if isnetworkowner then
+									isOwner = isnetworkowner(enemyRoot)
+								end
+								if isOwner then
+									enemyRoot.CFrame = targetCF
+								end
+							end
+
+							if enemyRoot.CanCollide then enemyRoot.CanCollide = false end
+							if enemyHum.WalkSpeed ~= 0 then enemyHum.WalkSpeed = 0 end
+							if enemyHum.JumpPower ~= 0 then enemyHum.JumpPower = 0 end
+						end
+					end
+				end
+			end
+		end)
+	end))
+end
+
+local function StopBringMobs()
+	_G.G_BringMobs = false
+	Config.BringMob = false
+
+	if bringMobsConnection then
+		bringMobsConnection:Disconnect()
+		bringMobsConnection = nil
+	end
+	bringMobsCache = {}
+
+	pcall(function()
+		local enemies = _Workspace:FindFirstChild("Enemies")
+		if enemies then
+			for _, enemy in ipairs(enemies:GetChildren()) do
+				if enemy:IsA("Model") then
+					local enemyRoot = enemy:FindFirstChild("HumanoidRootPart")
+					if enemyRoot then
+						local bv = enemyRoot:FindFirstChild("BodyVelocity")
+						if bv then bv:Destroy() end
+					end
+				end
+			end
+		end
+	end)
+end
+
+local bringMobSwitch = SiliconAddToggle(bloxfruitsRightScroll,"Bring Mob",Config.BringMob,function(state)
+	Config.BringMob = state
+	_G.G_BringMobs = state
+	SaveConfig()
+	if state then StartBringMobs() else StopBringMobs() end
+end)
+_G.G_BringMobs = Config.BringMob and true or false
+if _G.G_BringMobs then StartBringMobs() end
+
+updatePlayerList()
+
+local inviteCode = "https://discord.gg/s5ujCZ5vFu"
+local discordButton = SiliconAddButton(configLeftScroll,"Join Discord")
+SiliconTrack(discordButton.MouseButton1Click:Connect(function()
+	setclipboard(inviteCode)
+	showNotification("setclipboard","ก๊อบปี้เรียบร้อย",Color3.fromRGB(255, 255, 255))
+end))
+
+local AutoSaveSwitch = SiliconAddToggle(configRightScroll,"Auto Save",Config.AutoSave,function(state)
+	Config.AutoSave = state
+	SaveConfig()
+end)
+
+function rejoin()
+    task.wait(1)
+    pcall(function()
+        game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+    end)
+end
+
+SiliconTrack(player.OnTeleport:Connect(function(state)
+    if state == Enum.TeleportState.Failed then
+        rejoin()
+    end
+end))
+
+SiliconTrack(game:GetService("CoreGui").RobloxPromptGui.promptOverlay.ChildAdded:Connect(function(v)
+    if v.Name == "ErrorPrompt" and Config.AutoRejoin then
+        rejoin()
+    end
+end))
+
+local autoRejoinSwitch = SiliconAddToggle(configRightScroll,"Auto Rejoin When Kicked",Config.AutoRejoin,function(state)
+	Config.AutoRejoin = state
+	SaveConfig()
+end)
+
+--======================================
+
+function changeLanguage()
+    SiliconSetTabLabel(homeButton, Config.Language and "หลัก" or "Home")
+	SiliconSetTabLabel(espButton, Config.Language and "ESP" or "ESP")
+	SiliconSetTabLabel(otherButton, Config.Language and "อื่น ๆ" or "Other")
+	SiliconSetTabLabel(bloxfruitsButton, Config.Language and "BF" or "BF")
+	SiliconSetTabLabel(configButton, Config.Language and "ตั้งค่า" or "Config")
+	SiliconSetTabLabel(visualButton, Config.Language and "เบ็ดเตล็ด" or "Visual")
+
+    if tpSection then 
+        pcall(function() 
+            tpSection:SetTitle(Config.Language and "ตั้งค่าการวาร์ป" or "Teleport Settings") 
+        end) 
+    end
+    
+    if tpKeyBtn then 
+        pcall(function() 
+            tpKeyBtn:SetTitle((Config.Language and "ปุ่มวาร์ป: " or "Teleport Key: ") .. tostring(TeleportKeybind.Name)) 
+            tpKeyBtn:SetDesc(Config.Language and "คลิกเพื่อเปลี่ยนปุ่มคีย์ลัด" or "Click to change keybind")
+        end) 
+    end
+    
+    if tpDistanceSlider then 
+        pcall(function() 
+            tpDistanceSlider:SetTitle(Config.Language and "ระยะทางการวาร์ป" or "Teleport Distance") 
+        end) 
+    end
+
+	if SiliconContainer.dropdownCurrent then SiliconContainer.dropdownCurrent.Text = Config.Language and "เลือกผู้เล่น" or "Select Player" end
+	refreshButton.Text = Config.Language and "รีรายชื่อผู้เล่น" or "Refresh"
+	takeShip.Text = Config.Language and "ดึงเรือ" or "Take Ship"
+	BypassYTweenSwitch.TextLabel.Text = Config.Language and "Bypass Y Tween" or "Bypass Y Tween"
+	circleModeSwitch.TextLabel.Text = Config.Language and "โหมดการหมุน" or "Circle Mode"
+	circleTypeSwitch.TextLabel.Text = Config.Language and "รูปแบบวงกลม" or "Circle Type(Smooth/Angular)"
+	CircleSpeedInput.TextLabel.Text = Config.Language and "ความเร็วในการหมุน" or "Circle Speed"
+	CircleRadiusInput.TextLabel.Text = Config.Language and "รัศมีวงกลม" or "Circle Radius"
+	hideTweenSwitch.TextLabel.Text = Config.Language and "การเคลื่อนที่แบบซ่อน" or "Hide Tween"
+	useOffsetSwitch.TextLabel.Text = Config.Language and "ใช้ออฟเซ็ต" or "Use Offset"
+	xOffsetInput.TextLabel.Text = Config.Language and "ออฟเซ็ต X" or "Offset X"
+	yOffsetInput.TextLabel.Text = Config.Language and "ออฟเซ็ต Y" or "Offset Y"
+	zOffsetInput.TextLabel.Text = Config.Language and "ออฟเซ็ต Z" or "Offset Z"
+	flyguiButton.Text = Config.Language and "เปิด gui บิน" or "Fly Gui"
+	FPSBoostButton.Text = Config.Language and "เพิ่ม FPS" or "FPS Boost"
+	changeTeamButton.Text = Config.Language and "เช็คทีม" or "Change Team"
+	PvpCheckGuiButton.Text = Config.Language and "เช็ค PVP" or "PvpCheckList"
+	speedLabel.Text = Config.Language and "กำหนดความเร็ว:" or "Speed:"
+	discordButton.Text = Config.Language and "ลิงค์ Discord" or "Join Discord"
+	desyncButton.Text = Config.Language and "Desync" or "Desync"
+ 	hitboxSizeInput.TextLabel.Text = Config.Language and "ขนาด Hitbox" or "Hitbox Size"
+	speedHackInput.TextLabel.Text = Config.Language and "กำหนดความเร็วในารวิ่ง" or "Speed Value"
+	jumpHackInput.TextLabel.Text = Config.Language and "กำหนดความสูงการกระโดด" or "Jump Value"
+	FFlagsBox.TextLabel.Text = Config.Language and "ใส่ FFlags" or "FFlags"
+	nameespSwitch.TextLabel.Text = Config.Language and "แสดงชื่อ" or "Name ESP"
+	box1espSwitch.TextLabel.Text = Config.Language and "แสดงกรอบ V1" or "Box ESP V1"
+	box2espSwitch.TextLabel.Text = Config.Language and "แสดงกรอบกรอบ V2" or "Box ESP V2"
+	tracerespSwitch.TextLabel.Text = Config.Language and "แสดงแบบเส้น" or "Tracer ESP"
+	highlighSwitch.TextLabel.Text = Config.Language and "แสดงไฮไลต์" or "Highlight ESP"
+	kenespSwitch.TextLabel.Text = Config.Language and "แสดงฮาคิสังเกต" or "Ken ESP"
+	movingSwitch.TextLabel.Text = Config.Language and "เคลื่อนที่ตามเป้าหมาย" or "Move to Target"
+	moveModeSwitch.TextLabel.Text = Config.Language and "บินตาม" or "Tween Mode (TP/Tween)"
+	camLockSwitch.TextLabel.Text = Config.Language and "ล็อกมุมกล้อง" or "Cam Lock"
+	viewSwitch.TextLabel.Text = Config.Language and "ดูมุมมองผู้เล่น" or "Player View"
+	setHitboxSwitch.TextLabel.Text = Config.Language and "เปิด Hitbox" or "Hitbox Enabled"
+	hitboxVisibleSwitch.TextLabel.Text = Config.Language and "แสดง Hitbox" or "Hitbox Visible"
+	removeAnimationSwitch.TextLabel.Text = Config.Language and "ลบ Animation" or "Remove Animation"
+	noClipSwitch.TextLabel.Text = Config.Language and "เดินทะลุ" or "NoClip"
+	FFlagSwitch.TextLabel.Text = Config.Language and "ตั้งค่า FFlag" or "Set FFlag"
+	removeLavaSwitch.TextLabel.Text = Config.Language and "ลบลาวา" or "Remove Lava"
+	tpYOffsetInput.TextLabel.Text = Config.Language and "ออฟเซ็ตแกน Y" or "TP Y Offset"
+	walkWaterSwitch.TextLabel.Text = Config.Language and "เดินบนน้ำ" or "Walk Water"
+	unbreakableSwitch.TextLabel.Text = Config.Language and "ป้องกันการถูกขัด" or "Unbreakable"
+	dashDistanceInput.TextLabel.Text = Config.Language and "ระยะ Dash" or "Dash Distance"
+	superDashSwitch.TextLabel.Text = Config.Language and "Dash ไกล" or "Super Dash"
+	normalAttackRangeInput.TextLabel.Text = Config.Language and "ระยะปกติ" or "Normal Attack Range"
+	buddhaAttackRangeInput.TextLabel.Text = Config.Language and "ระยะผลพระ" or "Buddha Attack Range"
+	fastAttackDelayInput.TextLabel.Text = Config.Language and "ความเร็วการตี" or "Fast Attack Delay"
+	fastAttackMobSwitch.TextLabel.Text = Config.Language and "ตี NPC" or "Fast Attack Mob"
+	fastAttackPlayerSwitch.TextLabel.Text = Config.Language and "ตีผู้เล่น" or "Fast Attack Player"
+	BypassfastAttackPSwitch.TextLabel.Text = Config.Language and "bypass ตีเร็ว" or "Fast Attack Bypass"
+	superRangeSwitch.TextLabel.Text = Config.Language and "ระยะการโจมตีขนาดใหญ่ (ใช้ได้แค่ผลพระ)" or "Super Range(Buddha Only)"
+	fruitM1AuraSwitch.TextLabel.Text = Config.Language and "ออร่า m1 ผล" or "Fruit M1 Aura"
+	if _G.SiliconFruitM1Ctl and _G.SiliconFruitM1Ctl.speedInput then
+		_G.SiliconFruitM1Ctl.speedInput.TextLabel.Text = Config.Language and "ความเร็วการตี m1 ผล (ต่ำสุด 0.1)" or "Fruit M1 Attack Speed"
+	end
+    guitarAuraSwitch.TextLabel.Text = Config.Language and "ออร่ากีตาร์และปืนมังกร" or "Guitar/Dragonstorm aura"
+	antiOneShotV1Switch.TextLabel.Text = Config.Language and "ป้องกันการโดนวันช็อต V1" or "Anti One Shot V1"
+	antiOneShotV2Switch.TextLabel.Text = Config.Language and "ป้องกันการโดนวันช็อต V2" or "Anti One Shot V2"
+	spinSwitch.TextLabel.Text = Config.Language and "หมุน" or "Spin"
+	speedHackV2Switch.TextLabel.Text = Config.Language and "ความเร็วการวิ่ง v2" or "Speed Hack V2"
+	speedHackSwitch.TextLabel.Text = Config.Language and "ความเร็วการวิ่ง" or "Speed Hack"
+	jumpHackSwitch.TextLabel.Text = Config.Language and "กระโดดสูง" or "Jump Hack"
+	infinityJumpSwitch.TextLabel.Text = Config.Language and "กระโดดไม่จำกัด" or "Infinity Jump"
+	cameraFOVinput.TextLabel.Text = Config.Language and "ปรับ Fov กล้อง" or "Camera FOV"
+	CameraMaxZoomInput.TextLabel.Text = Config.Language and "ปรับระยะซูม" or "Max Camera Zoom"
+	statsSwitch.TextLabel.Text = Config.Language and "แสดงตัวเลข" or "Stats Gui"
+	autoBusoSwitch.TextLabel.Text = Config.Language and "ออโต้ฮาคิ" or "Auto Buso"
+	noStunSwitch.TextLabel.Text = Config.Language and "ไม่มีสตัน" or "No Stun"
+	autoV3Switch.TextLabel.Text = Config.Language and "ออโต้ v3" or "Auto V3"
+	autoV4Switch.TextLabel.Text = Config.Language and "ออโต้ v4" or "Auto V4"
+	if bringMobSwitch then bringMobSwitch.TextLabel.Text = Config.Language and "ดึงมอน" or "Bring Mob" end
+	AutoSaveSwitch.TextLabel.Text = Config.Language and "ตั้งค่าบันทึกอัตโนมัติ" or "Auto Save"
+	autoRejoinSwitch.TextLabel.Text = Config.Language and "เข้าเกมใหม่เองถ้าโดนเตะออก" or "Auto Rejoin When Kicked"
+	changeLanguageSwitch.TextLabel.Text = Config.Language and "Switch to English" or "Switch To Thai"
+	fruitespSwitch.TextLabel.Text = Config.Language and "แสดงผล" or "Fruit ESP"
+	if _M.ShopUI.resetStats then _M.ShopUI.resetStats.Text = Config.Language and "รี stats" or "Reset Stats" end
+	if _M.ShopUI.rerollRace then _M.ShopUI.rerollRace.Text = Config.Language and "รีเผ่า" or "Reroll Race" end
+	if _M.ShopUI.joinPirates then _M.ShopUI.joinPirates.Text = Config.Language and "เปลี่ยนเป็นฝั่งโจร" or "Join Pirates" end
+	if _M.ShopUI.joinMarines then _M.ShopUI.joinMarines.Text = Config.Language and "เปลี่ยนเป็นฝั่งทหารเรือ" or "Join Marines" end
+	if _M.ShopUI.changeVampire then _M.ShopUI.changeVampire.Text = Config.Language and "เปลี่ยนเป็นเผ่ากูล" or "Change Vampire" end
+	if _M.ShopUI.changeCyborg then _M.ShopUI.changeCyborg.Text = Config.Language and "เปลี่ยนเป็นเผ่าไซบอร์ก" or "Change Cyborg" end
+	if _M.AimUI.showFov then _M.AimUI.showFov.TextLabel.Text = Config.Language and "แสดง FOV" or "Show FOV" end
+	if _M.AimUI.fovMode then _M.AimUI.fovMode.TextLabel.Text = Config.Language and "ตั้งค่า Fov ไว้ตรงกลาง" or "FOV Center Mode" end
+	if _M.AimUI.fovInput then _M.AimUI.fovInput.TextLabel.Text = Config.Language and "ขนาด FOV" or "FOV Radius" end
+	if _M.AimUI.m1r then _M.AimUI.m1r.TextLabel.Text = Config.Language and "M1 ล็อค" or "M1 R Silent Aim" end
+	if _M.AimUI.skill then _M.AimUI.skill.TextLabel.Text = Config.Language and "สกิลล็อค" or "Skill Silent Aim" end
+	if _M.AimUI.showLine then _M.AimUI.showLine.TextLabel.Text = Config.Language and "แสดงเส้นล็อค" or "Show Lock Line" end
+	if _M.AimUI.targetPlayers then _M.AimUI.targetPlayers.TextLabel.Text = Config.Language and "ล็อคตัวผู้เล่น" or "Target Players" end
+	if _M.AimUI.targetMobs then _M.AimUI.targetMobs.TextLabel.Text = Config.Language and "ล็อคมอน" or "Target Mobs" end
+	if _M.AimUI.teamCheck then _M.AimUI.teamCheck.TextLabel.Text = Config.Language and "เช็คทีม" or "Team Check" end
+	if _M.AimUI.excludePVP then _M.AimUI.excludePVP.TextLabel.Text = Config.Language and "ยกเว้นคนไม่เปิด PVP" or "Exclude PVP Off" end
+	if _M.AimUI.method then _M.AimUI.method.TextLabel.Text = Config.Language and "วิธีการ (1=เมาส์|2=ใกล้ที่สุด|3=เลือกเอง)" or "Method (1=Mouse/2=Nearest/3=Select)" end
+	if _M.AimUI.part then _M.AimUI.part.TextLabel.Text = Config.Language and "ตั้งค่าจุดในการเล็ง" or "Aim Part" end
+	if _M.AimUI.skillLabel then _M.AimUI.skillLabel.Text = Config.Language and "สกิล:" or "Skills:" end
+	if SiliconContainer.uiKeybind then pcall(function() SiliconContainer.uiKeybind:SetTitle(Config.Language and "ปุ่มเปิดปิด ui" or "Toggle UI Key") end) end
+	if SiliconContainer.uiKeyClear then SiliconContainer.uiKeyClear.Text = Config.Language and "ลบปุ่มเปิดปิด ui" or "Clear UI Key" end
+	SiliconSetTabLabel(aimButton, Config.Language and "Aim" or "Aim")
+end
+
+--======================================
+
+if not bloxFruitsMode then
+
+	local bloxfruitsGui ={takeShip,kenespSwitch,removeLavaSwitch,fastAttackMobSwitch,fastAttackPlayerSwitch,BypassfastAttackPSwitch,
+		superRangeSwitch,changeTeamButton,walkWaterSwitch,autoV3Switch,autoV4Switch,PvpCheckGuiButton,noStunSwitch
+	}
+
+	for i,switch in ipairs(bloxfruitsGui) do
+		if switch:FindFirstChild("SwitchBase") then
+			switch.TextLabel.Text =Config.Language and "Bloxfruit才能開" or "Bloxfruits only"
+		else 
+			switch.Text = Config.Language and "Bloxfruit才能開" or "Bloxfruits only"
+		end
+	end
+end
+changeLanguageSwitch = SiliconAddToggle(configRightScroll, "Change Language(En/Cn)", Config.Language, function(state)
+	Config.Language = state
+	SaveConfig()
+	changeLanguage()
+end)
+
+_M.ShopUI.resetStats = SiliconAddButton(visualLeftScroll, "Reset Stats")
+SiliconTrack(_M.ShopUI.resetStats.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BlackbeardReward", "Refund", "2")
+	end)
+end))
+
+_M.ShopUI.rerollRace = SiliconAddButton(visualLeftScroll, "Reroll Race")
+SiliconTrack(_M.ShopUI.rerollRace.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("BlackbeardReward", "Reroll", "2")
+	end)
+end))
+
+_M.ShopUI.joinPirates = SiliconAddButton(visualLeftScroll, "Join Pirates")
+SiliconTrack(_M.ShopUI.joinPirates.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetTeam", "Pirates")
+	end)
+end))
+
+_M.ShopUI.joinMarines = SiliconAddButton(visualLeftScroll, "Join Marines")
+SiliconTrack(_M.ShopUI.joinMarines.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("SetTeam", "Marines")
+	end)
+end))
+
+_M.ShopUI.changeVampire = SiliconAddButton(visualLeftScroll, "Change Vampire")
+SiliconTrack(_M.ShopUI.changeVampire.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Ectoplasm", "Change", 4)
+	end)
+end))
+
+_M.ShopUI.changeCyborg = SiliconAddButton(visualLeftScroll, "Change Cyborg")
+SiliconTrack(_M.ShopUI.changeCyborg.MouseButton1Click:Connect(function()
+	pcall(function()
+		game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("CyborgTrainer", "Buy")
+	end)
+end))
+
+task.spawn(function()
+_M.SA = {};
+_M.SA.ReplicatedStorage = game:GetService("ReplicatedStorage")
+_M.SA.FovGui = create("ScreenGui", {
+	Name = "SiliconFovCircle",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 999,
+	Parent = playerGui,
+})
+_M.SA.FovCircle = create("Frame", {
+	Name = "FovCircle",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromOffset(0, 0),
+	Size = UDim2.fromOffset((Config.SilentAimFOV or 100) * 2, (Config.SilentAimFOV or 100) * 2),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 1,
+	Parent = _M.SA.FovGui,
+})
+create("UICorner", { Parent = _M.SA.FovCircle, CornerRadius = UDim.new(1, 0) })
+_M.SA.FovStroke = create("UIStroke", {
+	Parent = _M.SA.FovCircle,
+	Color = Color3.fromRGB(255, 0, 0),
+	Thickness = 2,
+	Transparency = 0,
+	ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+})
+
+_M.SA.Line = SiliconTrackDrawing(Drawing.new("Line"))
+_M.SA.Line.Thickness = 2
+_M.SA.Line.Color = Color3.fromRGB(255, 0, 0)
+_M.SA.Line.Transparency = 1
+_M.SA.Line.Visible = false
+
+if Config.SilentAimShowFOV then _M.SA.FovCircle.Visible = true end
+
+task.spawn(function()
+	SiliconTrack(RunService.RenderStepped:Connect(function()
+		local circle = _M.SA.FovCircle
+		if not circle then return end
+		local visible = Config.SilentAimShowFOV and true or false
+		if circle.Visible ~= visible then circle.Visible = visible end
+		if not visible then return end
+		local radius = tonumber(Config.SilentAimFOV) or 100
+		local size = UDim2.fromOffset(radius * 2, radius * 2)
+		if circle.Size ~= size then circle.Size = size end
+		local p
+		if Config.SilentAimFOVMode then
+			local v = workspace.CurrentCamera.ViewportSize
+			p = Vector2.new(v.X / 2, v.Y / 2)
+		else
+			p = UserInputService:GetMouseLocation()
+			if p.X <= 0 or p.Y <= 0 then
+				local v = workspace.CurrentCamera.ViewportSize
+				p = Vector2.new(v.X / 2, v.Y / 2)
+			end
+		end
+		circle.Position = UDim2.fromOffset(math.floor(p.X), math.floor(p.Y))
+	end))
+end)
+
+_M.SA.LastSkillPressed = "Z"
+SiliconTrack(UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if UserInputService:GetFocusedTextBox() then return end
+	if input.KeyCode == Enum.KeyCode.Z then
+		_M.SA.LastSkillPressed = "Z"
+	elseif input.KeyCode == Enum.KeyCode.X then
+		_M.SA.LastSkillPressed = "X"
+	elseif input.KeyCode == Enum.KeyCode.C then
+		_M.SA.LastSkillPressed = "C"
+	elseif input.KeyCode == Enum.KeyCode.V then
+		_M.SA.LastSkillPressed = "V"
+	elseif input.KeyCode == Enum.KeyCode.F then
+		_M.SA.LastSkillPressed = "F"
+	end
+end))
+
+SiliconTrack(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        if isWaitingForTeleportKey then
+            TeleportKeybind = input.KeyCode
+            isWaitingForTeleportKey = false
+            tpKeyBtn:SetTitle("Teleport Key: " .. tostring(TeleportKeybind.Name))
+            Config.TeleportKey = TeleportKeybind.Name
+            SaveConfig()
+            showNotification("Teleport Key changed: " .. TeleportKeybind.Name, "キーが変更されました", Color3.fromRGB(255, 255, 255))
+            return
+        end
+
+        if input.KeyCode == TeleportKeybind then
+            performTeleport()
+        end
+    end
+end))
+
+_M.SA.IsSkillSelected = function(skillName)
+	local skills = Config.SilentAimSkills
+	if not skills then return true end
+	if type(skills) == "table" then
+		if next(skills) == nil then return false end
+		if skills[skillName] ~= nil then
+			return skills[skillName] == true
+		end
+		for _, v in pairs(skills) do
+			if v == skillName then return true end
+		end
+		return false
+	end
+	return true
+end
+
+_M.SA.IsCurrentSkillEnabled = function()
+	return _M.SA.IsSkillSelected(_M.SA.LastSkillPressed)
+end
+
+_M.SA.IsSilentAimAlive = function(character)
+	if not character then return false end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	return hum ~= nil and hum.Health > 0
+end
+
+_M.SA.IsSilentAimEnemy = function(otherPlayer)
+	if not otherPlayer or otherPlayer == player then return false end
+	local myTeam, targetTeam = player.Team, otherPlayer.Team
+	if myTeam and targetTeam and myTeam.Name == "Marines" and targetTeam.Name == "Marines" then
+		return false
+	end
+	return true
+end
+
+_M.SA.GetSilentAimOrigin = function()
+	local p = UserInputService:GetMouseLocation()
+	if Config.SilentAimFOVMode or p.X <= 0 or p.Y <= 0 then
+		local v = workspace.CurrentCamera.ViewportSize
+		return Vector2.new(v.X / 2, v.Y / 2)
+	end
+	return p
+end
+
+_M.SA.Target = nil
+
+_M.SA.GetClosestTarget = function()
+	local method = Config.SilentAimMethod or 1
+
+	if method == 3 then
+		if not Config.SilentAimTargetPlayers then return nil end
+		if not selectedTarget then return nil end
+		local targetPlayer = selectedTarget
+		if not targetPlayer or targetPlayer == player then return nil end
+		if Config.SilentAimTeamCheck and not _M.SA.IsSilentAimEnemy(targetPlayer) then return nil end
+		if Config.SilentAimExcludePVP and targetPlayer:GetAttribute("PvpDisabled") == true then return nil end
+		local character = targetPlayer.Character
+		if not _M.SA.IsSilentAimAlive(character) then return nil end
+		return character:FindFirstChild(Config.SilentAimPart) or character:FindFirstChild("HumanoidRootPart")
+	end
+
+	if method == 2 then
+		local myChar = player.Character
+		local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+		if not myRoot then return nil end
+		local closest, shortest = nil, math.huge
+		local myPos = myRoot.Position
+
+		local function checkNearest(character)
+			if not _M.SA.IsSilentAimAlive(character) then return end
+			local part = character:FindFirstChild(Config.SilentAimPart) or character:FindFirstChild("HumanoidRootPart")
+			if not part then return end
+			local d = (part.Position - myPos).Magnitude
+			if d < shortest then closest, shortest = part, d end
+		end
+
+		if Config.SilentAimTargetPlayers then
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p ~= player then
+					if (not Config.SilentAimTeamCheck or _M.SA.IsSilentAimEnemy(p)) and not (Config.SilentAimExcludePVP and p:GetAttribute("PvpDisabled") == true) then
+						checkNearest(p.Character)
+					end
+				end
+			end
+		end
+		if Config.SilentAimTargetMobs and workspace:FindFirstChild("Enemies") then
+			for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+				checkNearest(enemy)
+			end
+		end
+		return closest
+	end
+
+	local origin = _M.SA.GetSilentAimOrigin()
+	local closest, shortest = nil, math.huge
+
+	local function check(character)
+		if not _M.SA.IsSilentAimAlive(character) then return end
+		local part = character:FindFirstChild(Config.SilentAimPart) or character:FindFirstChild("HumanoidRootPart")
+		if not part then return end
+		local pos, onScreen = workspace.CurrentCamera:WorldToViewportPoint(part.Position)
+		if onScreen then
+			local dist = (Vector2.new(pos.X, pos.Y) - origin).Magnitude
+			if dist <= (Config.SilentAimFOV or 100) and dist < shortest then closest, shortest = part, dist end
+		end
+	end
+
+	if Config.SilentAimTargetPlayers then
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= player then
+				if (not Config.SilentAimTeamCheck or _M.SA.IsSilentAimEnemy(p)) and not (Config.SilentAimExcludePVP and p:GetAttribute("PvpDisabled") == true) then
+					check(p.Character)
+				end
+			end
+		end
+	end
+	if Config.SilentAimTargetMobs and workspace:FindFirstChild("Enemies") then
+		for _, enemy in ipairs(workspace.Enemies:GetChildren()) do
+			check(enemy)
+		end
+	end
+	return closest
+end
+
+local _saNext = 0
+SiliconTrack(RunService.RenderStepped:Connect(function()
+	if not (Config.SilentAimM1R or Config.SilentAimSkill or Config.SilentAimShowLine) then
+		if _M.SA.Target ~= nil then _M.SA.Target = nil end
+		if _M.SA.Line.Visible then _M.SA.Line.Visible = false end
+		return
+	end
+	local p = UserInputService:GetMouseLocation()
+	if Config.SilentAimFOVMode or p.X <= 0 or p.Y <= 0 then
+		local v = workspace.CurrentCamera.ViewportSize
+		p = Vector2.new(v.X / 2, v.Y / 2)
+	end
+
+	local _now = os.clock()
+	if _now >= _saNext then
+		_saNext = _now + 0.05
+		if Config.SilentAimM1R or Config.SilentAimSkill or Config.SilentAimShowLine then
+			_M.SA.Target = _M.SA.GetClosestTarget()
+		else
+			_M.SA.Target = nil
+		end
+	end
+
+	if Config.SilentAimShowLine and _M.SA.Target then
+		local pos, onScreen = workspace.CurrentCamera:WorldToViewportPoint(_M.SA.Target.Position)
+		local inFov = false
+		if onScreen then
+			inFov = (Vector2.new(pos.X, pos.Y) - p).Magnitude <= (Config.SilentAimFOV or 100)
+		end
+		if onScreen and inFov then
+			_M.SA.Line.Visible = true
+			_M.SA.Line.From = p
+			_M.SA.Line.To = Vector2.new(pos.X, pos.Y)
+		else
+			_M.SA.Line.Visible = false
+		end
+	else
+		_M.SA.Line.Visible = false
+	end
+end))
+
+_M.SA.mouse = player:GetMouse()
+_M.SA.oldIndex = nil
+if hookmetamethod and checkcaller then
+	pcall(function()
+		_M.SA.oldIndex = hookmetamethod(game, "__index", function(self, key)
+			if Config.SilentAimM1R and _M.SA.IsCurrentSkillEnabled() and _M.SA.Target and not checkcaller() and self == _M.SA.mouse then
+				local tp = _M.SA.Target.Position
+				local cp = workspace.CurrentCamera.CFrame.Position
+				if key == "Hit" then return CFrame.new(tp)
+				elseif key == "Target" then return _M.SA.Target
+				elseif key == "UnitRay" then return Ray.new(cp, (tp - cp).Unit)
+				elseif key == "Origin" then return cp
+				elseif key == "Direction" then return (tp - cp).Unit
+				end
+			end
+			return _M.SA.oldIndex(self, key)
+		end)
+	end)
+end
+
+if getrawmetatable and newcclosure then
+	pcall(function()
+		local mt = getrawmetatable(game)
+		local silentAimOldNamecall = mt.__namecall
+		if setreadonly then setreadonly(mt, false) else make_writeable(mt) end
+
+		local _FIRESERVER, _INVOKESERVER = "FireServer", "InvokeServer"
+
+		mt.__namecall = newcclosure(function(self, ...)
+
+			if not Config.SilentAimSkill then
+				return silentAimOldNamecall(self, ...)
+			end
+
+			local method = getnamecallmethod()
+			if method ~= _FIRESERVER and method ~= _INVOKESERVER then
+				return silentAimOldNamecall(self, ...)
+			end
+
+			if not _M.SA.IsCurrentSkillEnabled() or not _M.SA.Target or not _M.SA.Target.Parent then
+				return silentAimOldNamecall(self, ...)
+			end
+
+			if checkcaller and checkcaller() then
+				return silentAimOldNamecall(self, ...)
+			end
+
+			local sName = tostring(self)
+			if sName ~= "RemoteEvent" and sName ~= "CommE" and sName ~= "RemoteFunction" then
+				return silentAimOldNamecall(self, ...)
+			end
+
+			local args = {...}
+			local targetPos = _M.SA.Target.Position
+			for i, v in pairs(args) do
+				if typeof(v) == "Vector3" then
+					args[i] = targetPos
+				end
+			end
+			return silentAimOldNamecall(self, unpack(args))
+		end)
+
+		if setreadonly then setreadonly(mt, true) else make_readonly(mt) end
+	end)
+end
+
+_M.SA.MouseModuleInstance = _M.SA.ReplicatedStorage:FindFirstChild("Mouse")
+_M.SA.MouseModule = nil
+if _M.SA.MouseModuleInstance then
+	pcall(function() _M.SA.MouseModule = require(_M.SA.MouseModuleInstance) end)
+end
+if _M.SA.MouseModule and typeof(_M.SA.MouseModule) == "table" then
+	pcall(function()
+		local realStore = { Hit = rawget(_M.SA.MouseModule, "Hit"), Target = rawget(_M.SA.MouseModule, "Target") }
+		local mmt = getrawmetatable(_M.SA.MouseModule)
+		if mmt then setreadonly(mmt, false) else mmt = {}; setmetatable(_M.SA.MouseModule, mmt) end
+		rawset(_M.SA.MouseModule, "Hit", nil); rawset(_M.SA.MouseModule, "Target", nil)
+		mmt.__index = function(self, key)
+			if key == "Hit" then
+				if Config.SilentAimSkill and _M.SA.IsCurrentSkillEnabled() and _M.SA.Target then return CFrame.new(_M.SA.Target.Position) end
+				return realStore.Hit
+			elseif key == "Target" then
+				if Config.SilentAimSkill and _M.SA.IsCurrentSkillEnabled() and _M.SA.Target then return _M.SA.Target end
+				return realStore.Target
+			end
+		end
+		mmt.__newindex = function(self, key, value)
+			if key == "Hit" or key == "Target" then realStore[key] = value else rawset(self, key, value) end
+		end
+		setreadonly(mmt, true)
+	end)
+end
+
+_M.AimUI.showFov = SiliconAddToggle(aimLeftScroll, "Show FOV", Config.SilentAimShowFOV, function(state)
+	Config.SilentAimShowFOV = state
+	if _M.SA.FovCircle then _M.SA.FovCircle.Visible = state end
+	SaveConfig()
+end)
+
+_M.AimUI.fovMode = SiliconAddToggle(aimLeftScroll, "FOV Center Mode", Config.SilentAimFOVMode, function(state)
+	Config.SilentAimFOVMode = state
+	SaveConfig()
+end)
+
+_M.AimUI.fovInput = SiliconAddInput(aimLeftScroll, "FOV Radius", tostring(Config.SilentAimFOV), function(value)
+	local num = tonumber(value)
+	if num and num >= 10 and num <= 1500 then
+		Config.SilentAimFOV = num
+		if _M.SA.FovCircle then
+			_M.SA.FovCircle.Size = UDim2.fromOffset(num * 2, num * 2)
+		end
+		SaveConfig()
+	end
+end)
+
+_M.AimUI.m1r = SiliconAddToggle(aimLeftScroll, "M1 R Silent Aim", Config.SilentAimM1R, function(state)
+	Config.SilentAimM1R = state
+	SaveConfig()
+end)
+
+_M.AimUI.skill = SiliconAddToggle(aimLeftScroll, "Skill Silent Aim", Config.SilentAimSkill, function(state)
+	Config.SilentAimSkill = state
+	SaveConfig()
+end)
+
+_M.AimUI.showLine = SiliconAddToggle(aimLeftScroll, "Show Lock Line", Config.SilentAimShowLine, function(state)
+	Config.SilentAimShowLine = state
+	if not state then _M.SA.Line.Visible = false end
+	SaveConfig()
+end)
+
+_M.AimUI.targetPlayers = SiliconAddToggle(aimLeftScroll, "Target Players", Config.SilentAimTargetPlayers, function(state)
+	Config.SilentAimTargetPlayers = state
+	SaveConfig()
+end)
+
+_M.AimUI.targetMobs = SiliconAddToggle(aimLeftScroll, "Target Mobs", Config.SilentAimTargetMobs, function(state)
+	Config.SilentAimTargetMobs = state
+	SaveConfig()
+end)
+
+_M.AimUI.teamCheck = SiliconAddToggle(aimLeftScroll, "Team Check", Config.SilentAimTeamCheck, function(state)
+	Config.SilentAimTeamCheck = state
+	SaveConfig()
+end)
+
+_M.AimUI.excludePVP = SiliconAddToggle(aimLeftScroll, "Exclude PVP Off", Config.SilentAimExcludePVP, function(state)
+	Config.SilentAimExcludePVP = state
+	SaveConfig()
+end)
+
+_M.AimUI.method = SiliconAddInput(aimRightScroll, "Method (1=Mouse/2=Nearest/3=Select)", tostring(Config.SilentAimMethod), function(value)
+	local num = tonumber(value)
+	if num and num >= 1 and num <= 3 then
+		Config.SilentAimMethod = num
+		SaveConfig()
+	end
+end)
+
+local _aimPartOptions = {"Head", "HumanoidRootPart"}
+local _aimPartIndex = (Config.SilentAimPart == "HumanoidRootPart") and 2 or 1
+_M.AimUI.part = SiliconAddDropdown(aimRightScroll, "Aim Part", _aimPartOptions, _aimPartIndex, function(opt)
+	Config.SilentAimPart = opt
+	SaveConfig()
+end)
+
+_M.SA.skillBtns = {}
+_M.SA.updateSkillBtns = function() end
+do
+	local _skillInit = {}
+	for _, v in ipairs(Config.SilentAimSkills) do table.insert(_skillInit, v) end
+	local _skillDD = aimRightScroll:Dropdown({
+		Title = "Skills:",
+		Values = { "Z", "X", "C", "V", "F" },
+		Value = _skillInit,
+		Multi = true,
+		AllowNone = true,
+		Callback = function(list)
+			local t = Config.SilentAimSkills
+			for i = #t, 1, -1 do table.remove(t, i) end
+			for _, v in ipairs(list or {}) do table.insert(t, v) end
+			SaveConfig()
+		end,
+	})
+	_M.AimUI.skillLabel = setmetatable({}, {
+		__newindex = function(_, k, v)
+			if k == "Text" then pcall(function() _skillDD:SetTitle(v) end) end
+		end,
+	})
+end
+end)
+
+pcall(function() changeLanguage() end)
+
+local setUpPlayer = player.Character or player.CharacterAdded:Wait()
+if Config.RemoveAnimation then
+	local humanoid = player.Character:WaitForChild("Humanoid")
+	for _, track in ipairs(humanoid:GetPlayingAnimationTracks()) do
+		track:Stop()
+	end
+	removeAnimationConnection = SiliconTrack(humanoid.AnimationPlayed:Connect(function(track)
+		track:Stop()
+	end))
+end 
+
+pcall(function()
+	if Config.Spin then applySpin(player.Character) end
+end)
+
+pcall(function()
+	if Config.FFlagEnabled and Config.FFlags ~= nil then
+		local s = HttpService:JSONDecode(Config.FFlags:gsub('"True"', "true"):gsub('"False"', "false"))
+    	for i,v in s do
+    		setff(i,v)
+		end
+	end
+end)
+
+if Config.NoClip then setUpNoClip() end
+if Config.SpeedHackV2 then setUpSpeedV2() end
+if Config.SpeedHack then ApplySpeed() end
+if Config.JumpHack then ApplyJumpPower() end
+pcall(function()
+	workspace.CurrentCamera.FieldOfView = Config.CameraFOV
+end)
+player.CameraMaxZoomDistance = Config.CameraMaxZoom
+if Config.StatsGui then  
+	_statsStart()
+end
+
+if bloxFruitsMode then
+    if Config.RemoveLava then
+	    removeLava()
+    end
+	if Config.Unbreakable then
+		unbreakableConnection = SiliconTrack(player.CharacterAdded:Connect(function(character)
+			character:SetAttribute("UnbreakableAll", true)
+		end))
+		if player.Character then
+			player.Character:SetAttribute("UnbreakableAll", true)
+		end
+
+	pcall(function()
+
+	end)
+    if Config.WalkWater then
+		pcall(function()
+			(game:GetService("Workspace")).Map["WaterBase-Plane"].Size = Vector3.new(1000, 112, 1000)
+		end)
+    end
+	pcall(function()
+		ApplySuperDash(player.Character)
+	end)
+	EnabledAntiVoid(Config.AntiOneShotV2)
+	pcall(function()
+		CheckOneShot(player.Character)
+	end)
+end
+
+
+
+end
+
+local function SiliconPerformUnload()
+	if _G.__SiliconHubUnloaded then return end
+	_G.__SiliconHubUnloaded = true
+	_G.__SiliconHubbActive = nil
+
+	pcall(function() StopBringMobs() end)
+	pcall(function() _statsStop() end)
+	pcall(function()
+		if _G.SiliconFruitM1Ctl and _G.SiliconFruitM1Ctl.stop then _G.SiliconFruitM1Ctl.stop() end
+	end)
+
+	local conns = _G.SiliconConnections or {}
+	for i = #conns, 1, -1 do
+		local c = conns[i]
+		pcall(function() if c and c.Disconnect then c:Disconnect() end end)
+		conns[i] = nil
+	end
+
+	local draws = _G.SiliconDrawings or {}
+	for i = #draws, 1, -1 do
+		local d = draws[i]
+		pcall(function() if d and d.Remove then d:Remove() end end)
+		draws[i] = nil
+	end
+
+	pcall(function()
+		local w = _G.SiliconWindow
+		_G.SiliconWindow = nil
+		if w and not _G.__SiliconWinDestroying then
+			_G.__SiliconWinDestroying = true
+			w:Destroy()
+		end
+	end)
+
+	pcall(function()
+		local coreGui = game:GetService("CoreGui")
+		for _, name in ipairs({ "TPGui", "StatsGui", "PlayerListGUI", "main", "SiliconFovCircle" }) do
+			local g = playerGui and playerGui:FindFirstChild(name)
+			if g then g:Destroy() end
+			local cg = coreGui and coreGui:FindFirstChild(name)
+			if cg then cg:Destroy() end
+		end
+	end)
+
+	pcall(function()
+		local char = player.Character
+		if char then
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum then
+				hum.WalkSpeed = 16
+				hum.UseJumpPower = true
+				hum.JumpPower = 50
+				hum.PlatformStand = false
+			end
+			local anim = char:FindFirstChild("Animate")
+			if anim then anim.Disabled = false end
+			for _, d in ipairs(char:GetDescendants()) do
+				if d:IsA("BodyVelocity") or d:IsA("BodyGyro") or d:IsA("BodyAngularVelocity") then
+					pcall(function() d:Destroy() end)
+				end
+			end
+			for _, d in ipairs(char:GetDescendants()) do
+				if d:IsA("BasePart") then d.CanCollide = true end
+			end
+		end
+		if camera then
+			camera.FieldOfView = Silicon_ORIG.FieldOfView or 70
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if hum then camera.CameraSubject = hum end
+		end
+		if player then
+			player.CameraMaxZoomDistance = Silicon_ORIG.CameraMaxZoomDistance or 128
+		end
+	end)
+
+	_G.SiliconConnections = {}
+	_G.SiliconDrawings = {}
+	_G.SiliconHubUnload = nil
+	print("Silicon Hub")
+end
+_G.SiliconHubUnload = SiliconPerformUnload
+
+local function applyCustomFont(inst)
+	if not inst then return end
+	pcall(function()
+		local function one(d)
+			if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+				if CUSTOM_FONT then d.FontFace = CUSTOM_FONT end
+				if d:IsA("TextBox") then d.TextColor3 = Color3.fromRGB(255, 255, 255) end
+			end
+		end
+		one(inst)
+		for _, d in ipairs(inst:GetDescendants()) do one(d) end
+	end)
+end
+_G.ApplyCustomFont = applyCustomFont
+end)()
