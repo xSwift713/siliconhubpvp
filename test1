@@ -3726,7 +3726,7 @@ if _G.G_BringMobs then StartBringMobs() end
 
 updatePlayerList()
 
-local inviteCode = "https://discord.gg/s5ujCZ5vFu"
+local inviteCode = "https://discord.gg/kc5RGnd5Wb"
 local discordButton = SiliconAddButton(configLeftScroll,"Join Discord")
 SiliconTrack(discordButton.MouseButton1Click:Connect(function()
 	setclipboard(inviteCode)
