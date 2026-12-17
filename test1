@@ -11,11 +11,11 @@ Workspace = game:GetService("Workspace")
 UIS = game:GetService("UserInputService")
 LocalPlayer = Players.LocalPlayer
 
-local CONFIG_FILE = "SiliconHubSettings/pvp.json"
+local CONFIG_FILE = "SiliconHubSettings/pvp_" .. LocalPlayer.UserId .. ".json"
 local DISCORD_INVITE_URL = "https://discord.gg/kc5RGnd5Wb"
 local WINDUI_URL = "https://raw.githubusercontent.com/xSwift713/ui/refs/heads/main/ui"
 
-local Silicon = { Alive = true, Connections = {}, Cleanup = {}, Relabel = {} }
+local Silicon = { Alive = true, Connections = {}, Cleanup = {}, Relabel = {}, Saved = {} }
 
 function Silicon.Track(conn)
     Silicon.Connections[#Silicon.Connections + 1] = conn
@@ -510,6 +510,15 @@ local Thai = {
     ["Bounty: "] = "ค่าหัว:",
     ["Select Theme"] = "เลือกธีม",
     ["Save Config"] = "บันทึกการตั้งค่า",
+    ["Config Name"] = "ชื่อการตั้งค่า",
+    ["Type a name, then press Save Config"] = "พิมพ์ชื่อก่อน แล้วกดบันทึกการตั้งค่า",
+    ["Select Config"] = "เลือกการตั้งค่าที่บันทึกไว้",
+    ["Picking a name loads its settings. Only this account's configs are listed."] = "เลือกชื่อแล้วโหลดให้ทันที แสดงเฉพาะของบัญชีนี้",
+    ["Delete Selected Config"] = "ลบการตั้งค่าที่เลือก",
+    ["Deleted"] = "ลบแล้ว",
+    ["Type a config name first."] = "กรุณาพิมพ์ชื่อการตั้งค่าก่อน",
+    ["Select a config from the list first."] = "กรุณาเลือกการตั้งค่าจากรายการก่อน",
+    ["Could not save. This executor may not support files."] = "บันทึกไม่สำเร็จ ตัวรันนี้อาจไม่รองรับการเขียนไฟล์",
     ["Saved"] = "บันทึกแล้ว",
     ["Load Config"] = "โหลดการตั้งค่า",
     ["Loaded"] = "โหลดเสร็จแล้ว",
@@ -632,7 +641,37 @@ end
 _G.SiliconPvpUnload = Silicon.Unload
 Window:OnDestroy(function() Silicon.Unload(true) end)
 
-local function MakeHost(real)
+function Silicon.Remember(id, element, kind, items)
+    local function get()
+        local value = element.Value
+        if kind == "Slider" then return value.Default end
+        if kind == "Colorpicker" then return value:ToHex() end
+        if type(value) == "table" then
+            if items then return value.Raw end
+            return table.clone(value)
+        end
+        return value
+    end
+    local function set(value)
+        if HttpService:JSONEncode({ get() }) == HttpService:JSONEncode({ value }) then return end
+        if kind == "Dropdown" then
+            if items then
+                for _, item in ipairs(items) do
+                    if item.Raw == value then element:Select(item) end
+                end
+            else
+                element:Select(value)
+            end
+        elseif kind == "Colorpicker" then
+            element:Set(Color3.fromHex(value))
+        else
+            element:Set(value)
+        end
+    end
+    Silicon.Saved[#Silicon.Saved + 1] = { Id = id, Get = get, Set = set }
+end
+
+local function MakeHost(real, hostId)
     local host = {}
 
     local function add(kind, opts)
@@ -692,6 +731,9 @@ local function MakeHost(real)
         end
 
         element = real[kind](real, opts)
+        if kind ~= "Button" and kind ~= "Paragraph" and hostId ~= "TpPlayer" and not opts.NoSave then
+            Silicon.Remember(hostId .. "/" .. title, element, kind, items)
+        end
 
         Silicon.OnLanguage(function()
             element:SetTitle(L(title))
@@ -735,7 +777,7 @@ for _, t in ipairs({
     for _, s in ipairs(t.sections) do
         local section = tab:Section({ Title = L(s[2]) })
         Silicon.OnLanguage(function() section:SetTitle(L(s[2])) end)
-        UI[s[1]] = MakeHost(section)
+        UI[s[1]] = MakeHost(section, s[1])
     end
 end
 pcall(function() Window:SelectTab(UI.Home.Index) end)
@@ -789,6 +831,7 @@ do
     end
     languageToggle = UI.ConfigSettings:Toggle({
         Title = languageTitle(),
+        NoSave = true,
         Value = _G.LanguageThai,
         Callback = function(v) Silicon.SetLanguage(v) end
     })
@@ -2613,6 +2656,11 @@ do
         if FlySpeedBox then FlySpeedBox.Text = tostring(flySpeed) end
         SaveConfiguration()
     end
+    Silicon.Saved[#Silicon.Saved + 1] = {
+        Id = "FlySpeed",
+        Get = function() return flySpeed end,
+        Set = FlySetSpeed,
+    }
 
     local function FlyStopHold()
         if FlyHoldConn then
@@ -4132,6 +4180,7 @@ UI.ServerId:Paragraph({
 
 UI.ServerId:Input({
     Title = "Enter Server ID",
+    NoSave = true,
     Value = _G.JobId,
     Callback = function(value)
         _G.JobId = value
@@ -4597,21 +4646,115 @@ UI.ConfigSettings:Dropdown({
     end
 })
 
-UI.ConfigSettings:Button({
-    Title = "Save Config",
-    Callback = function()
-        SaveConfig(true)
-        WindUI:Notify({ Title = L("Save Config"), Content = L("Saved"), Duration = 2 })
-    end
-})
+do
+    local NAMED_FILE = CONFIG_FILE:gsub("%.json$", "_configs.json")
+    local nameInput, list
+    local refreshing = false
 
-UI.ConfigSettings:Button({
-    Title = "Load Config",
-    Callback = function()
-        LoadConfig()
-        WindUI:Notify({ Title = L("Load Config"), Content = L("Loaded"), Duration = 2 })
+    local function tell(title, text, name)
+        WindUI:Notify({ Title = L(title), Content = L(text) .. (name and ": " .. name or ""), Duration = 2 })
     end
-})
+    local function readNamed()
+        local ok, all = pcall(function() return HttpService:JSONDecode(readfile(NAMED_FILE)) end)
+        return ok and type(all) == "table" and all or {}
+    end
+    local function writeNamed(all)
+        return (pcall(function()
+            EnsureConfigFolder()
+            writefile(NAMED_FILE, HttpService:JSONEncode(all))
+        end))
+    end
+    local function namesOf(all)
+        local names = {}
+        for name in pairs(all) do names[#names + 1] = name end
+        table.sort(names)
+        return names
+    end
+    local function showNames(all, selected)
+        refreshing = true
+        pcall(function()
+            list:Refresh(namesOf(all))
+            list:Select(selected)
+        end)
+        refreshing = false
+    end
+    local function loadNamed(name)
+        local data = name and readNamed()[name]
+        if type(data) ~= "table" then
+            tell("Load Config", "Select a config from the list first.")
+            return
+        end
+        for _, item in ipairs(Silicon.Saved) do
+            if data[item.Id] ~= nil then pcall(item.Set, data[item.Id]) end
+        end
+        SaveConfiguration()
+        tell("Load Config", "Loaded", name)
+    end
+
+    nameInput = UI.ConfigSettings:Input({
+        Title = "Config Name",
+        Desc = "Type a name, then press Save Config",
+        NoSave = true,
+        Finished = false,
+    })
+    UI.ConfigSettings:Button({
+        Title = "Save Config",
+        Callback = function()
+            local name = tostring(nameInput.Value or ""):match("^%s*(.-)%s*$")
+            if name == "" then
+                tell("Save Config", "Type a config name first.")
+                return
+            end
+            local data = {}
+            for _, item in ipairs(Silicon.Saved) do
+                local ok, value = pcall(item.Get)
+                if ok then data[item.Id] = value end
+            end
+            local all = readNamed()
+            all[name] = data
+            if writeNamed(all) then
+                showNames(all, name)
+                tell("Save Config", "Saved", name)
+            else
+                tell("Save Config", "Could not save. This executor may not support files.")
+            end
+        end
+    })
+    list = UI.ConfigSettings:Dropdown({
+        Title = "Select Config",
+        Desc = "Picking a name loads its settings. Only this account's configs are listed.",
+        NoSave = true,
+        Values = namesOf(readNamed()),
+        Callback = function(name)
+            if name and not refreshing then
+                nameInput:Set(name)
+                loadNamed(name)
+            end
+        end
+    })
+    UI.ConfigSettings:Button({
+        Title = "Load Config",
+        Callback = function() loadNamed(list.Value) end
+    })
+    UI.ConfigSettings:Button({
+        Title = "Delete Selected Config",
+        Callback = function()
+            local name = list.Value
+            if not name then
+                tell("Delete Selected Config", "Select a config from the list first.")
+                return
+            end
+            local all = readNamed()
+            all[name] = nil
+            if writeNamed(all) then
+                showNames(all, nil)
+                tell("Delete Selected Config", "Deleted", name)
+            else
+                tell("Delete Selected Config", "Could not save. This executor may not support files.")
+            end
+        end
+    })
+end
 
 local c = Drawing.new("Circle")
 c.Visible = false
@@ -5531,6 +5674,7 @@ do
     end
 
     local followDropdown = UI.BfFollow:Dropdown({
+        NoSave = true,
         Title = "Select Target Player",
         Values = GetPlayerList(),
         SearchBarEnabled = true,
@@ -5551,6 +5695,7 @@ do
 
     followToggle = UI.BfFollow:Toggle({
         Title = "Move to Target",
+        NoSave = true,
         Desc = "If no player is selected, the closest one in range is followed",
         Value = false,
         Callback = setFollow
@@ -5777,6 +5922,7 @@ UI.AimSilent:Dropdown({
 
 local SilentAimPlayerDropdown = UI.AimSilent:Dropdown({
     Title = "Select Aimbot Player",
+    NoSave = true,
     Values = GetPlayerList(),
     Value = _G.SilentAimSelectedPlayer,
     Callback = function(v)
