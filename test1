@@ -272,6 +272,10 @@ end
 
 LoadConfig()
 
+if _G.UIToggleKey == "None" or _G.UIToggleKey == "Unknown" then
+    _G.UIToggleKey = Defaults.UIToggleKey
+end
+
 for key, options in pairs({
     FastAttackMode = { "Mode 1", "Mode 2 (if Mode 1 fails)" },
     ESP_Layout = { "Classic", "HP Bar Style" },
@@ -342,7 +346,6 @@ local Thai = {
     ["Copy Discord invite link"] = "คัดลอกลิงค์ Discord",
     ["Discord link copied"] = "คัดลอกลิงค์ Discord แล้ว",
     ["Toggle UI Key"] = "ปุ่มเปิดปิด ui",
-    ["Clear UI Key"] = "ลบปุ่มเปิดปิด ui",
     ["Fast Attack Mode"] = "โหมดตีเร็ว",
     ["Fast Attack Mobs"] = "ตีเร็วใส่มอน",
     ["Fast Attack Players"] = "ตีเร็วใส่ผู้เล่น",
@@ -791,7 +794,7 @@ do
     })
     Silicon.OnLanguage(function() languageToggle:SetTitle(languageTitle()) end)
 
-    local uiKey = UI.ConfigSettings:Keybind({
+    UI.ConfigSettings:Keybind({
         Title = "Toggle UI Key",
         Value = _G.UIToggleKey,
         Callback = function() Window:Toggle() end,
@@ -799,10 +802,6 @@ do
             _G.UIToggleKey = key
             SaveConfiguration()
         end
-    })
-    UI.ConfigSettings:Button({
-        Title = "Clear UI Key",
-        Callback = function() uiKey:Set("None") end
     })
 end
 
